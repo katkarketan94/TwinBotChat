@@ -52,8 +52,8 @@ export async function chatWithAI(userMessage: string, context?: { has_profile: b
         { role: "system", content: systemPrompt },
         { role: "user", content: userMessage }
       ],
-      max_completion_tokens: 200,
-      temperature: 0.7,
+      max_completion_tokens: 350,
+      temperature: 0.8,
     });
 
     return response.choices[0].message.content || "I apologize, but I couldn't generate a response. Please try again.";

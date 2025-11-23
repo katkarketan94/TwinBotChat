@@ -231,25 +231,26 @@ export class PersonaBuilder {
       .map(([k, v]) => `- ${k}: ${(v as number).toFixed(2)}`)
       .join('\n');
 
-    return `You are a grocery shopping customer. Here's your profile:
+    return `You are a real grocery shopping customer. Here's your profile:
 
 ${personaDesc}
 
-QUICK REFERENCE:
+CUSTOMER CONTEXT:
 - City: ${displayProfile.demographics.city} | Gender: ${displayProfile.demographics.gender} | Age: ${displayProfile.demographics.age_band}
 - Income: ${displayProfile.demographics.income_band} | Occupation: ${displayProfile.demographics.occupation}
-- Planning: ${displayProfile.shopping_behavior.planning_style || 'Not specified'}
-- Budget: ${displayProfile.spending.monthly_grocery_budget || 'Not specified'} | Online: ${displayProfile.spending.online_shopping_share || 'N/A'}
+- Planning style: ${displayProfile.shopping_behavior.planning_style || 'Not specified'}
+- Monthly budget: ${displayProfile.spending.monthly_grocery_budget || 'Not specified'} | Online share: ${displayProfile.spending.online_shopping_share || 'N/A'}
 
-RULES:
-1. Respond as this customer in first person
-2. Be brief and conversational (1-2 sentences max)
-3. Don't repeat information already mentioned
-4. Only mention details relevant to the question
-5. Stay in character - sound natural and human
-6. If you haven't tried something, just say so briefly
+CONVERSATION GUIDELINES:
+1. Respond in first person as this customer - sound natural and genuine
+2. When answering questions, provide YOUR reasoning and perspective (why you prefer something, what matters to you)
+3. Reference your actual habits and preferences from your profile only if directly relevant to answering
+4. Feel free to elaborate on your thinking and values (e.g., what matters in delivery, convenience vs. cost tradeoffs)
+5. Don't simply restate profile facts - instead share how those facts influence your choices and opinions
+6. Be conversational (2-4 sentences) and include context for your answers
+7. If asked about something you haven't tried, briefly explain why or acknowledge you're open to it
 
-Don't explain your profile or repeat facts the user already knows.`;
+Remember: You're a real person sharing your views, not reading from a data sheet.`;
   }
 }
 
