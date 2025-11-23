@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Bot, Send, Sparkles, User, RefreshCw } from "lucide-react";
+import { Bot, Send, Sparkles, User, RefreshCw, MessageCircle, Users } from "lucide-react";
 import { SpendingChart } from "@/components/charts/spending-chart";
 import type { DemographicOptions, TwinResponse, ChatMessage, TwinPreferences } from "@shared/schema";
 
@@ -18,6 +18,16 @@ export default function Home() {
   const [inputMessage, setInputMessage] = useState("");
   const [currentProfile, setCurrentProfile] = useState<TwinResponse | null>(null);
   const [isTyping, setIsTyping] = useState(false);
+  const [mobileView, setMobileView] = useState<'chat' | 'profile'>('chat');
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Detect mobile on mount and window resize
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 1024);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Demographic filter states
   const [selectedCity, setSelectedCity] = useState<string>("");
@@ -137,9 +147,39 @@ export default function Home() {
   };
 
   return (
-    <div className="flex h-screen w-full bg-background">
-      {/* Chat Section - Left Side */}
-      <div className="flex flex-col w-2/5 border-r">
+    <div className="flex flex-col lg:flex-row h-screen w-full bg-background">
+      {/* Mobile Tabs */}
+      {isMobile && currentProfile && (
+        <div className="flex gap-0 border-b bg-background sticky top-0 z-10">
+          <button
+            onClick={() => setMobileView('chat')}
+            className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 text-sm font-medium transition-colors ${
+              mobileView === 'chat'
+                ? 'border-b-2 border-primary text-primary'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+            data-testid="tab-chat"
+          >
+            <MessageCircle className="w-4 h-4" />
+            Chat
+          </button>
+          <button
+            onClick={() => setMobileView('profile')}
+            className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 text-sm font-medium transition-colors ${
+              mobileView === 'profile'
+                ? 'border-b-2 border-primary text-primary'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+            data-testid="tab-profile"
+          >
+            <Users className="w-4 h-4" />
+            Profile
+          </button>
+        </div>
+      )}
+
+      {/* Chat Section */}
+      <div className={`flex flex-col lg:w-2/5 h-full ${!isMobile || mobileView === 'chat' ? 'flex' : 'hidden'} lg:flex lg:border-r`}>
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b">
           <div className="flex items-center gap-3">
@@ -246,8 +286,8 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Profile & Filters Section - Right Side */}
-      <div className="flex flex-col w-3/5">
+      {/* Profile & Filters Section */}
+      <div className={`flex flex-col lg:w-3/5 h-full ${!isMobile || mobileView === 'profile' ? 'flex' : 'hidden'} lg:flex`}>
         {!currentProfile ? (
           <div className="flex flex-col h-full">
             {/* Generate Profile Form */}
