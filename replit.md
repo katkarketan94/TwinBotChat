@@ -52,12 +52,17 @@ Preferred communication style: Simple, everyday language.
    - Performs demographic filtering and similarity-based customer selection
    - Uses StandardScaler for feature normalization
    - Handles relaxed matching when exact demographic matches aren't available
+   - **Flexible path resolution:** Supports both development and production environments by checking multiple CSV path locations:
+     - Development: `path.join(__dirname, 'data', 'customers.csv')`
+     - Production: `path.join(process.cwd(), 'server', 'data', 'customers.csv')`
+     - Fallback: `path.join(process.cwd(), 'dist', 'server', 'data', 'customers.csv')`
 
 2. **OpenAI Client (server/openai-client.ts):**
    - Configured to use GPT-5 model (latest as of August 2025)
    - Provides context-aware chat responses based on generated customer profiles
    - System prompts tailored for customer insights analysis
-   - Includes fallback error handling
+   - Detailed error messages for API issues (quota exceeded, invalid key, rate limits)
+   - Throws proper errors instead of silently falling back
 
 3. **API Routes (server/routes.ts):**
    - `GET /api/options` - Returns available demographic filter options
@@ -68,6 +73,7 @@ Preferred communication style: Simple, everyday language.
 - Development mode (server/index-dev.ts): Vite middleware integration with HMR
 - Production mode (server/index-prod.ts): Serves pre-built static assets
 - Custom logging middleware for API request tracking
+- Flexible path resolution ensures CSV data is found in both environments
 
 ### Data Storage Solutions
 
@@ -106,6 +112,7 @@ Preferred communication style: Simple, everyday language.
   - Requires OPENAI_API_KEY environment variable
   - Configured for 1024 max completion tokens
   - Used for context-aware customer profile discussions
+  - Shows clear error messages for quota/billing issues
 
 **Database Services (Configured but Inactive):**
 - **Neon PostgreSQL:** Serverless PostgreSQL via @neondatabase/serverless
@@ -137,3 +144,27 @@ Preferred communication style: Simple, everyday language.
 - Express serves static files in production
 - Environment-based configuration (NODE_ENV)
 - Port configuration via environment variables for deployment flexibility
+
+## Recent Changes (Nov 23, 2025)
+
+### Fixed Deployment Issues
+1. **CSV Path Resolution:** Updated twin-engine.ts to use flexible path resolution that works in both development and production
+   - Checks multiple possible CSV file locations
+   - Provides clear error messages if file is not found
+   - Logs which path is being used for debugging
+
+2. **OpenAI API Error Handling:** Improved error messages in openai-client.ts
+   - Now throws detailed error messages for API issues (quota exceeded, invalid key, rate limits)
+   - Shows actionable error messages to users in the chat interface
+   - Logs full error details for debugging
+
+3. **Frontend Error Display:** Updated home.tsx to show actual error messages from the backend
+   - Error messages are now displayed in the chat instead of generic fallback text
+   - Users can see specific issues (e.g., quota exceeded, invalid API key)
+
+## Known Limitations
+
+- No persistent data storage (all chat history and profiles are in-memory)
+- Customer profiles are generated based on nearest-neighbor matching from the CSV dataset
+- No user authentication or multi-user support
+- Chat requires valid OpenAI API key with available quota

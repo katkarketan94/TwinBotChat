@@ -299,5 +299,30 @@ export class TwinEngine {
 }
 
 // Initialize the engine
-const csvPath = path.join(__dirname, 'data', 'customers.csv');
+// Resolve CSV path - works in both development and production
+function resolveCsvPath(): string {
+  const possiblePaths = [
+    // Development: relative to server directory
+    path.join(__dirname, 'data', 'customers.csv'),
+    // Production: relative to workspace root
+    path.join(process.cwd(), 'server', 'data', 'customers.csv'),
+    // Production: relative to dist
+    path.join(process.cwd(), 'dist', 'server', 'data', 'customers.csv'),
+  ];
+  
+  for (const csvPath of possiblePaths) {
+    try {
+      if (fs.existsSync(csvPath)) {
+        console.log(`Using CSV file at: ${csvPath}`);
+        return csvPath;
+      }
+    } catch (e) {
+      // Continue to next path
+    }
+  }
+  
+  throw new Error(`Could not find customers.csv at any of these locations:\n${possiblePaths.join('\n')}`);
+}
+
+const csvPath = resolveCsvPath();
 export const twinEngine = new TwinEngine(csvPath);
