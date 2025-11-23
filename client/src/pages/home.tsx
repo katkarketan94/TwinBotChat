@@ -1,0 +1,428 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { Bot, Send, Sparkles, User, RefreshCw } from "lucide-react";
+import type { DemographicOptions, TwinResponse, ChatMessage, TwinPreferences } from "@shared/schema";
+
+export default function Home() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [inputMessage, setInputMessage] = useState("");
+  const [currentProfile, setCurrentProfile] = useState<TwinResponse | null>(null);
+  const [isTyping, setIsTyping] = useState(false);
+
+  // Demographic filter states
+  const [selectedCity, setSelectedCity] = useState<string>("");
+  const [selectedAgeBand, setSelectedAgeBand] = useState<string>("");
+  const [selectedGender, setSelectedGender] = useState<string>("");
+  const [selectedIncome, setSelectedIncome] = useState<string>("");
+
+  // Fetch demographic options
+  const { data: options, isLoading: optionsLoading } = useQuery<DemographicOptions>({
+    queryKey: ['/api/options'],
+  });
+
+  // Generate twin mutation
+  const generateTwinMutation = useMutation({
+    mutationFn: async (preferences: TwinPreferences) => {
+      return await apiRequest<TwinResponse>('POST', '/api/generate-twin', preferences);
+    },
+    onSuccess: (data) => {
+      console.log('Received twin data:', {
+        hasProfileText: !!data.profile_text,
+        hasProfileDict: !!data.profile_dict,
+        profileTextLength: data.profile_text?.length,
+        keys: Object.keys(data)
+      });
+      setCurrentProfile(data);
+      const welcomeMessage: ChatMessage = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: `I've generated a customer profile! ${data.profile_text || 'Loading profile details...'}\n\nFeel free to ask me any questions about this customer's behavior, preferences, or shopping patterns.`,
+        timestamp: Date.now(),
+      };
+      setMessages([welcomeMessage]);
+    },
+  });
+
+  // Send chat message mutation
+  const chatMutation = useMutation({
+    mutationFn: async (message: string) => {
+      const response = await apiRequest<{ message: string }>('POST', '/api/chat', {
+        message,
+        context: {
+          has_profile: !!currentProfile,
+          profile_text: currentProfile?.profile_text,
+        },
+      });
+      return response.message;
+    },
+    onMutate: () => {
+      setIsTyping(true);
+    },
+    onSuccess: (responseMessage) => {
+      setIsTyping(false);
+      const assistantMessage: ChatMessage = {
+        id: Date.now().toString() + '-assistant',
+        role: 'assistant',
+        content: responseMessage,
+        timestamp: Date.now(),
+      };
+      setMessages(prev => [...prev, assistantMessage]);
+    },
+    onError: () => {
+      setIsTyping(false);
+    },
+  });
+
+  const handleGenerateTwin = () => {
+    const preferences: TwinPreferences = {
+      city: selectedCity || undefined,
+      age_band: selectedAgeBand || undefined,
+      gender: selectedGender || undefined,
+      income_band: selectedIncome || undefined,
+    };
+
+    if (!preferences.city && !preferences.age_band && !preferences.gender && !preferences.income_band) {
+      return;
+    }
+
+    generateTwinMutation.mutate(preferences);
+  };
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inputMessage.trim() || chatMutation.isPending) return;
+
+    const userMessage: ChatMessage = {
+      id: Date.now().toString() + '-user',
+      role: 'user',
+      content: inputMessage,
+      timestamp: Date.now(),
+    };
+
+    setMessages(prev => [...prev, userMessage]);
+    chatMutation.mutate(inputMessage);
+    setInputMessage("");
+  };
+
+  const handleReset = () => {
+    setCurrentProfile(null);
+    setMessages([]);
+    setSelectedCity("");
+    setSelectedAgeBand("");
+    setSelectedGender("");
+    setSelectedIncome("");
+  };
+
+  return (
+    <div className="flex h-screen w-full bg-background">
+      {/* Chat Section - Left Side */}
+      <div className="flex flex-col w-2/5 border-r">
+        {/* Header */}
+        <div className="flex items-center justify-between p-6 border-b">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary/10">
+              <Bot className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-lg font-semibold">Customer Twin Chat</h1>
+              <p className="text-sm text-muted-foreground">AI-powered insights</p>
+            </div>
+          </div>
+          {currentProfile && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleReset}
+              data-testid="button-reset"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </Button>
+          )}
+        </div>
+
+        {/* Messages Area */}
+        <ScrollArea className="flex-1 p-6">
+          {messages.length === 0 && !currentProfile && (
+            <div className="flex flex-col items-center justify-center h-full text-center">
+              <div className="flex items-center justify-center w-16 h-16 mb-4 rounded-2xl bg-muted">
+                <Sparkles className="w-8 h-8 text-muted-foreground" />
+              </div>
+              <h2 className="mb-2 text-xl font-semibold">Generate a Customer Twin</h2>
+              <p className="text-sm text-muted-foreground max-w-xs">
+                Select demographic filters on the right to create a customer profile, then chat with AI to explore insights.
+              </p>
+            </div>
+          )}
+
+          <div className="space-y-4" data-testid="messages-container">
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                data-testid={`message-${msg.role}-${msg.id}`}
+              >
+                {msg.role === 'assistant' && (
+                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 shrink-0">
+                    <Bot className="w-4 h-4 text-primary" />
+                  </div>
+                )}
+                <div
+                  className={`rounded-2xl px-4 py-3 max-w-lg ${
+                    msg.role === 'user'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted'
+                  }`}
+                >
+                  <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                </div>
+                {msg.role === 'user' && (
+                  <div className="flex items-center justify-center w-8 h-8 rounded-full bg-secondary shrink-0">
+                    <User className="w-4 h-4" />
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {isTyping && (
+              <div className="flex gap-3" data-testid="typing-indicator">
+                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 shrink-0">
+                  <Bot className="w-4 h-4 text-primary" />
+                </div>
+                <div className="rounded-2xl px-4 py-3 bg-muted">
+                  <div className="flex gap-1">
+                    <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                    <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                    <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+
+        {/* Input Area */}
+        <div className="p-4 border-t">
+          <form onSubmit={handleSendMessage} className="flex gap-2">
+            <Input
+              value={inputMessage}
+              onChange={(e) => setInputMessage(e.target.value)}
+              placeholder={currentProfile ? "Ask about this customer..." : "Generate a profile first"}
+              disabled={!currentProfile || chatMutation.isPending}
+              className="flex-1"
+              data-testid="input-message"
+            />
+            <Button
+              type="submit"
+              size="icon"
+              disabled={!currentProfile || !inputMessage.trim() || chatMutation.isPending}
+              data-testid="button-send"
+            >
+              <Send className="w-4 h-4" />
+            </Button>
+          </form>
+        </div>
+      </div>
+
+      {/* Profile & Filters Section - Right Side */}
+      <div className="flex flex-col w-3/5">
+        {!currentProfile ? (
+          <div className="flex flex-col h-full">
+            {/* Generate Profile Form */}
+            <div className="p-6 space-y-6">
+              <div>
+                <h2 className="text-2xl font-semibold mb-2">Generate Customer Twin</h2>
+                <p className="text-muted-foreground">
+                  Select demographic preferences to find a matching customer profile
+                </p>
+              </div>
+
+              {optionsLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3, 4].map(i => (
+                    <div key={i} className="space-y-2">
+                      <Skeleton className="h-4 w-20" />
+                      <Skeleton className="h-10 w-full" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="city">City</Label>
+                    <Select value={selectedCity} onValueChange={setSelectedCity}>
+                      <SelectTrigger id="city" data-testid="select-city">
+                        <SelectValue placeholder="Select city" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {options?.cities.map(city => (
+                          <SelectItem key={city} value={city}>{city}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="age">Age Band</Label>
+                    <Select value={selectedAgeBand} onValueChange={setSelectedAgeBand}>
+                      <SelectTrigger id="age" data-testid="select-age">
+                        <SelectValue placeholder="Select age band" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {options?.age_bands.map(age => (
+                          <SelectItem key={age} value={age}>{age}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="gender">Gender</Label>
+                    <Select value={selectedGender} onValueChange={setSelectedGender}>
+                      <SelectTrigger id="gender" data-testid="select-gender">
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {options?.genders.map(gender => (
+                          <SelectItem key={gender} value={gender}>{gender}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="income">Income Band</Label>
+                    <Select value={selectedIncome} onValueChange={setSelectedIncome}>
+                      <SelectTrigger id="income" data-testid="select-income">
+                        <SelectValue placeholder="Select income band" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {options?.income_bands.map(income => (
+                          <SelectItem key={income} value={income}>{income}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <Button
+                    onClick={handleGenerateTwin}
+                    disabled={generateTwinMutation.isPending || (!selectedCity && !selectedAgeBand && !selectedGender && !selectedIncome)}
+                    className="w-full"
+                    size="lg"
+                    data-testid="button-generate"
+                  >
+                    {generateTwinMutation.isPending ? "Generating..." : "Generate Customer Twin"}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : currentProfile && currentProfile.profile_dict ? (
+          <ScrollArea className="h-full">
+            <div className="p-6 space-y-6">
+              {/* Profile Header */}
+              <div className="flex items-start justify-between">
+                <div>
+                  <h2 className="text-2xl font-semibold mb-2">Customer Profile</h2>
+                  {currentProfile.relaxed_filters && (
+                    <Badge variant="secondary" className="mb-2">
+                      Relaxed Filters Applied
+                    </Badge>
+                  )}
+                </div>
+              </div>
+
+              {/* Demographics Card */}
+              <Card className="p-6">
+                <h3 className="text-lg font-semibold mb-4">Demographics</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-muted-foreground">City</p>
+                    <p className="font-medium" data-testid="text-city">{currentProfile.profile_dict.city}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Age Band</p>
+                    <p className="font-medium" data-testid="text-age">{currentProfile.profile_dict.age_band}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Gender</p>
+                    <p className="font-medium" data-testid="text-gender">{currentProfile.profile_dict.gender}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Income Band</p>
+                    <p className="font-medium" data-testid="text-income">{currentProfile.profile_dict.income_band}</p>
+                  </div>
+                  {currentProfile.profile_dict.occupation && (
+                    <div className="col-span-2">
+                      <p className="text-sm text-muted-foreground">Occupation</p>
+                      <p className="font-medium">{currentProfile.profile_dict.occupation}</p>
+                    </div>
+                  )}
+                </div>
+              </Card>
+
+              {/* Financial Behavior Card */}
+              <Card className="p-6">
+                <h3 className="text-lg font-semibold mb-4">Financial Behavior</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  {currentProfile.profile_dict.total_grocery_spend_num !== undefined && (
+                    <div>
+                      <p className="text-sm text-muted-foreground">Total Monthly Spend</p>
+                      <p className="text-xl font-semibold" data-testid="text-total-spend">
+                        ₹{currentProfile.profile_dict.total_grocery_spend_num.toLocaleString('en-IN')}
+                      </p>
+                    </div>
+                  )}
+                  {currentProfile.profile_dict.online_grocery_spend_num !== undefined && (
+                    <div>
+                      <p className="text-sm text-muted-foreground">Online Spend</p>
+                      <p className="text-xl font-semibold" data-testid="text-online-spend">
+                        ₹{currentProfile.profile_dict.online_grocery_spend_num.toLocaleString('en-IN')}
+                      </p>
+                    </div>
+                  )}
+                  {currentProfile.profile_dict.online_tenure_years !== undefined && (
+                    <div>
+                      <p className="text-sm text-muted-foreground">Online Shopping Tenure</p>
+                      <p className="font-medium">{currentProfile.profile_dict.online_tenure_years.toFixed(1)} years</p>
+                    </div>
+                  )}
+                  {currentProfile.profile_dict.favorite_app && (
+                    <div>
+                      <p className="text-sm text-muted-foreground">Favorite App</p>
+                      <p className="font-medium">{currentProfile.profile_dict.favorite_app}</p>
+                    </div>
+                  )}
+                </div>
+              </Card>
+
+              {/* Profile Summary */}
+              <Card className="p-6 bg-muted/50">
+                <h3 className="text-lg font-semibold mb-3">Profile Summary</h3>
+                <p className="text-sm leading-relaxed whitespace-pre-wrap" data-testid="text-profile-summary">
+                  {currentProfile.profile_text}
+                </p>
+              </Card>
+            </div>
+          </ScrollArea>
+        ) : (
+          <div className="flex items-center justify-center h-full">
+            <div className="space-y-4">
+              <Skeleton className="h-10 w-64" />
+              <Skeleton className="h-32 w-80" />
+              <Skeleton className="h-32 w-80" />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
