@@ -179,7 +179,7 @@ export default function Home() {
       )}
 
       {/* Chat Section */}
-      <div className={`flex flex-col w-full lg:w-2/5 h-full ${isMobile && mobileView !== 'chat' ? 'hidden' : ''} lg:flex lg:border-r`}>
+      <div className={`flex flex-col w-full lg:w-2/5 h-full ${currentProfile && isMobile && mobileView !== 'chat' ? 'hidden' : ''} lg:flex lg:border-r`}>
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b">
           <div className="flex items-center gap-3">
@@ -287,7 +287,7 @@ export default function Home() {
       </div>
 
       {/* Profile & Filters Section */}
-      <div className={`flex flex-col w-full lg:w-3/5 h-full ${isMobile && mobileView !== 'profile' ? 'hidden' : ''} lg:flex`}>
+      <div className={`flex flex-col w-full lg:w-3/5 h-full ${currentProfile && isMobile && mobileView !== 'profile' ? 'hidden' : ''} lg:flex`}>
         {!currentProfile ? (
           <div className="flex flex-col h-full">
             {/* Generate Profile Form */}
