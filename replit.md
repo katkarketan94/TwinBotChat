@@ -2,9 +2,9 @@
 
 ## Overview
 
-This is a full-stack web application that generates synthetic customer profiles (digital twins) based on demographic preferences and enables conversational AI interaction to explore customer insights. Users can filter by demographics (city, age, gender, income), generate realistic customer profiles from a dataset, and chat with an AI assistant to understand shopping behaviors, spending patterns, and customer characteristics.
+This is a full-stack web application that generates synthetic customer profiles (digital twins) based on demographic preferences and enables conversational AI interaction to explore customer insights. Users can filter by demographics (city, age, gender, income), generate realistic customer profiles from a dataset of 3,610 customers, and chat with an AI assistant to understand shopping behaviors, spending patterns, and customer characteristics.
 
-The application combines data science (customer similarity matching), conversational AI (OpenAI GPT-5), and a modern web interface to provide data-driven insights for business intelligence and customer analysis.
+The application combines data science (customer similarity matching), conversational AI (OpenAI GPT-4o), and a modern web interface to provide data-driven insights for business intelligence and customer analysis.
 
 ## User Preferences
 
@@ -40,34 +40,36 @@ Preferred communication style: Simple, everyday language.
 **Technology Stack:**
 - **Runtime:** Node.js with TypeScript (ESNext modules)
 - **Framework:** Express.js for REST API
-- **AI Integration:** OpenAI API (GPT-5 model) for conversational capabilities
+- **AI Integration:** OpenAI API (GPT-4o model) for conversational capabilities
 - **Data Processing:** Custom TwinEngine class for customer similarity matching
 - **Validation:** Zod schemas shared between frontend and backend
 
 **Core Components:**
 
 1. **TwinEngine (server/twin-engine.ts):**
-   - Loads customer data from CSV files
+   - Loads customer data from CSV files (`features_smart_with_segments.csv` with 3,610 customers and 97 numeric features)
    - Implements k-nearest neighbors algorithm using scikit-learn patterns (ported to TypeScript)
    - Performs demographic filtering and similarity-based customer selection
    - Uses StandardScaler for feature normalization
    - Handles relaxed matching when exact demographic matches aren't available
-   - **Flexible path resolution:** Supports both development and production environments by checking multiple CSV path locations:
+   - **Flexible path resolution for development and production:**
      - Development: `path.join(__dirname, 'data', 'customers.csv')`
      - Production: `path.join(process.cwd(), 'server', 'data', 'customers.csv')`
      - Fallback: `path.join(process.cwd(), 'dist', 'server', 'data', 'customers.csv')`
+   - Logs which path is being used for debugging
 
 2. **OpenAI Client (server/openai-client.ts):**
-   - Configured to use GPT-5 model (latest as of August 2025)
+   - Configured to use GPT-4o model (latest OpenAI model available)
    - Provides context-aware chat responses based on generated customer profiles
    - System prompts tailored for customer insights analysis
    - Detailed error messages for API issues (quota exceeded, invalid key, rate limits)
-   - Throws proper errors instead of silently falling back
+   - Supports fallback to OPENAI_API_KEY_NEW or OPENAI_API_KEY environment variables
+   - Throws proper errors for transparent error handling
 
 3. **API Routes (server/routes.ts):**
-   - `GET /api/options` - Returns available demographic filter options
-   - `POST /api/generate-twin` - Generates customer profile based on preferences
-   - `POST /api/chat` - Processes chat messages with AI assistant
+   - `GET /api/options` - Returns available demographic filter options (cities, age bands, genders, income bands)
+   - `POST /api/generate-twin` - Generates customer profile based on demographic preferences
+   - `POST /api/chat` - Processes chat messages with AI assistant and returns insights
 
 **Development vs Production:**
 - Development mode (server/index-dev.ts): Vite middleware integration with HMR
@@ -75,11 +77,17 @@ Preferred communication style: Simple, everyday language.
 - Custom logging middleware for API request tracking
 - Flexible path resolution ensures CSV data is found in both environments
 
+**Build & Deployment:**
+- Frontend built by Vite to `dist/public/`
+- Backend bundled by esbuild to `dist/index.js`
+- CSV data file copied to `dist/server/data/customers.csv` via `copy-csv-to-dist.js` script
+- Use `npm run build` to build, then `npm start` to run in production
+
 ### Data Storage Solutions
 
 **Current Implementation:**
 - In-memory storage using Map data structures (MemStorage class)
-- CSV-based customer dataset loaded at startup
+- CSV-based customer dataset with 3,610 customers and 97 numeric features
 - No persistent database for user data or chat history
 
 **Database Configuration (Prepared but Not Active):**
@@ -89,7 +97,7 @@ Preferred communication style: Simple, everyday language.
 - Migration system configured (drizzle-kit) but database features not implemented
 
 **Data Models:**
-- Customer profiles with 10+ attributes (demographics, spending, app usage)
+- Customer profiles with 10+ key attributes (demographics, spending, app usage)
 - Twin preferences for filtering (city, age_band, gender, income_band)
 - Chat messages with role-based structure (user/assistant)
 
@@ -108,8 +116,8 @@ Preferred communication style: Simple, everyday language.
 ### External Dependencies
 
 **AI Services:**
-- **OpenAI API:** GPT-5 model for conversational AI and customer insights analysis
-  - Requires OPENAI_API_KEY environment variable
+- **OpenAI API:** GPT-4o model for conversational AI and customer insights analysis
+  - Requires OPENAI_API_KEY_NEW or OPENAI_API_KEY environment variable
   - Configured for 1024 max completion tokens
   - Used for context-aware customer profile discussions
   - Shows clear error messages for quota/billing issues
@@ -119,12 +127,6 @@ Preferred communication style: Simple, everyday language.
   - Requires DATABASE_URL environment variable
   - Drizzle ORM as the query builder
   - Migration files stored in ./migrations directory
-
-**Python Backend Integration (Attached Assets):**
-- Flask-based twin generation API (twin_api.py)
-- Pandas, scikit-learn, NumPy for data processing
-- Flask-CORS for cross-origin requests
-- Alternative implementation available for deployment on Replit/Render
 
 **UI Component Libraries:**
 - Radix UI primitives (@radix-ui/*) for accessible components
@@ -147,24 +149,30 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (Nov 23, 2025)
 
-### Fixed Deployment Issues
-1. **CSV Path Resolution:** Updated twin-engine.ts to use flexible path resolution that works in both development and production
+### Fixed Deployment & AI Integration
+1. **CSV Data Update:** Replaced customer dataset with features_smart_with_segments.csv containing 3,610 customers and 97 numeric features for more accurate twin generation
+
+2. **OpenAI Model Fix:** Updated from non-existent "gpt-5" to "gpt-4o" (latest available OpenAI model)
+   - AI chat now generates detailed, contextual customer insights
+   - Supports fallback API key variable (OPENAI_API_KEY_NEW)
+
+3. **CSV Path Resolution:** Implemented flexible path resolution that works in both development and production
    - Checks multiple possible CSV file locations
-   - Provides clear error messages if file is not found
    - Logs which path is being used for debugging
+   - Ensures CSV data is found during both local development and cloud deployment
 
-2. **OpenAI API Error Handling:** Improved error messages in openai-client.ts
-   - Now throws detailed error messages for API issues (quota exceeded, invalid key, rate limits)
-   - Shows actionable error messages to users in the chat interface
-   - Logs full error details for debugging
+4. **Build Script:** Created copy-csv-to-dist.js script to ensure CSV file is available in production build
+   - Automatically copies data files to dist/server/data/ during build
+   - Run before deployment to ensure CSV is in the build output
 
-3. **Frontend Error Display:** Updated home.tsx to show actual error messages from the backend
-   - Error messages are now displayed in the chat instead of generic fallback text
-   - Users can see specific issues (e.g., quota exceeded, invalid API key)
+5. **Frontend Error Display:** Updated to show actual error messages from backend
+   - Users see specific OpenAI errors (quota, invalid key, rate limits)
+   - Clear error handling in chat interface
 
 ## Known Limitations
 
 - No persistent data storage (all chat history and profiles are in-memory)
 - Customer profiles are generated based on nearest-neighbor matching from the CSV dataset
 - No user authentication or multi-user support
-- Chat requires valid OpenAI API key with available quota
+- Chat requires valid OpenAI API key with available quota/credits
+- No database integration yet (prepared but not active)
