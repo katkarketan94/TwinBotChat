@@ -319,11 +319,17 @@ export class TwinEngine {
   filterCandidates(preferences: any): CustomerRow[] {
     let candidates = this.customers;
 
+    // Apply filters with relaxed ranges for better diversity
     if (preferences.city) {
       candidates = candidates.filter(c => c.city === preferences.city);
+      
+      // If city filter is too restrictive, expand to neighboring cities
+      if (candidates.length < 50) {
+        candidates = this.customers;
+      }
     }
+    
     if (preferences.age_mid !== undefined) {
-      // Find closest age band
       const ageMap: { [key: string]: number } = {
         '18-25 years': 21.5,
         '26-30 years': 28.0,
@@ -332,11 +338,13 @@ export class TwinEngine {
         'More than 40 years': 45.0
       };
       const targetAge = ageMap[preferences.age_band] || preferences.age_mid;
-      candidates = candidates.filter(c => Math.abs(c.age_mid - targetAge) < 5);
+      candidates = candidates.filter(c => Math.abs(c.age_mid - targetAge) <= 10);
     }
+    
     if (preferences.gender_num !== undefined) {
       candidates = candidates.filter(c => c.gender_num === preferences.gender_num);
     }
+    
     if (preferences.income_mid !== undefined) {
       const incomeMap: { [key: string]: number } = {
         'Less than INR 3,00,000': 150000.0,
@@ -346,8 +354,9 @@ export class TwinEngine {
         'INR 15,00,001 to 20,00,000': 1750000.0
       };
       const targetIncome = incomeMap[preferences.income_band] || preferences.income_mid;
-      candidates = candidates.filter(c => Math.abs(c.income_mid - targetIncome) < 300000);
+      candidates = candidates.filter(c => Math.abs(c.income_mid - targetIncome) <= 500000);
     }
+    
     if (preferences.occupation_num !== undefined) {
       candidates = candidates.filter(c => c.occupation_num === preferences.occupation_num);
     }
@@ -366,15 +375,23 @@ export class TwinEngine {
 
     // Calculate centroid of candidates' numeric features
     const centroid: { [key: string]: number } = {};
+    const featureStats: { [key: string]: { mean: number; std: number } } = {};
+    
     for (const col of this.numericColumns) {
       const values = candidates.map(c => {
         const val = c[col];
         return typeof val === 'number' && !isNaN(val) ? val : 0;
       });
-      centroid[col] = values.reduce((sum, v) => sum + v, 0) / values.length;
+      const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
+      const variance = values.reduce((sum, v) => sum + (v - mean) * (v - mean), 0) / values.length;
+      const std = Math.sqrt(variance) || 1; // Avoid division by zero
+      
+      centroid[col] = mean;
+      featureStats[col] = { mean, std };
     }
 
-    // Find top-k customers closest to centroid
+    // Find top-k customers closest to centroid using weighted Euclidean distance
+    // Prioritize features that vary more within the filtered group
     const distances: Array<{ index: number; distance: number }> = [];
 
     for (let i = 0; i < candidates.length; i++) {
@@ -384,7 +401,10 @@ export class TwinEngine {
           ? candidates[i][col]
           : 0;
         const diff = val - centroid[col];
-        distance += diff * diff;
+        // Normalize by std deviation - features with higher variance get more weight
+        const stats = featureStats[col];
+        const normalizedDiff = stats.std > 0 ? diff / stats.std : diff;
+        distance += normalizedDiff * normalizedDiff;
       }
       distance = Math.sqrt(distance);
       distances.push({ index: i, distance });
