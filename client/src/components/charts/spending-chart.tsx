@@ -44,7 +44,7 @@ export function SpendingChart({ totalSpend, onlineSpend }: SpendingChartProps) {
             ))}
           </Pie>
           <Tooltip
-            formatter={(value: number) => `₹${value.toLocaleString('en-IN')}`}
+            formatter={(value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`}
             labelFormatter={(label: string) => label}
           />
           <Legend />
@@ -55,14 +55,14 @@ export function SpendingChart({ totalSpend, onlineSpend }: SpendingChartProps) {
         <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30">
           <p className="text-sm text-muted-foreground">Online Spend</p>
           <p className="text-lg font-semibold text-blue-600 dark:text-blue-400">
-            ₹{onlineSpend.toLocaleString('en-IN')}
+            ₹{Math.round(onlineSpend).toLocaleString('en-IN')}
           </p>
           <p className="text-xs text-muted-foreground mt-1">{onlinePercent}% of total</p>
         </div>
         <div className="p-3 rounded-lg bg-purple-50 dark:bg-purple-950/30">
           <p className="text-sm text-muted-foreground">Offline Spend</p>
           <p className="text-lg font-semibold text-purple-600 dark:text-purple-400">
-            ₹{offlineSpend.toLocaleString('en-IN')}
+            ₹{Math.round(offlineSpend).toLocaleString('en-IN')}
           </p>
           <p className="text-xs text-muted-foreground mt-1">{100 - onlinePercent}% of total</p>
         </div>
