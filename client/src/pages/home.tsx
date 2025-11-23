@@ -10,6 +10,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Bot, Send, Sparkles, User, RefreshCw } from "lucide-react";
+import { SpendingChart } from "@/components/charts/spending-chart";
+import { AppUsageChart } from "@/components/charts/app-usage-chart";
 import type { DemographicOptions, TwinResponse, ChatMessage, TwinPreferences } from "@shared/schema";
 
 export default function Home() {
@@ -412,6 +414,37 @@ export default function Home() {
                   )}
                 </div>
               </Card>
+
+              {/* Spending Chart */}
+              {currentProfile.profile_dict.total_grocery_spend_num !== undefined &&
+                currentProfile.profile_dict.online_grocery_spend_num !== undefined && (
+                <SpendingChart
+                  totalSpend={currentProfile.profile_dict.total_grocery_spend_num}
+                  onlineSpend={currentProfile.profile_dict.online_grocery_spend_num}
+                  data-testid="chart-spending"
+                />
+              )}
+
+              {/* App Usage Chart */}
+              {currentProfile.profile_dict && (
+                <AppUsageChart
+                  appFrequencies={{
+                    zepto: (currentProfile.profile_dict as any).frequency_app_zepto_num || 0,
+                    swiggy: (currentProfile.profile_dict as any).frequency_app_swiggy_num || 0,
+                    bigbasket: (currentProfile.profile_dict as any).frequency_app_bigbasket_num || 0,
+                    jiomart: (currentProfile.profile_dict as any).frequency_app_jiomart_num || 0,
+                    blinkit: (currentProfile.profile_dict as any).frequency_app_blinkit_num || 0,
+                    dunzo: (currentProfile.profile_dict as any).frequency_app_dunzo_num || 0,
+                    flipkart_grocery: (currentProfile.profile_dict as any).frequency_app_flipkart_grocery_num || 0,
+                    amazon_fresh: (currentProfile.profile_dict as any).frequency_app_amazon_fresh_num || 0,
+                    bbnow: (currentProfile.profile_dict as any).frequency_app_bbnow_num || 0,
+                    bbdaily: (currentProfile.profile_dict as any).frequency_app_bbdaily_num || 0,
+                    country_delight: (currentProfile.profile_dict as any).frequency_app_country_delight_num || 0,
+                    milkbasket: (currentProfile.profile_dict as any).frequency_app_milkbasket_num || 0,
+                  }}
+                  data-testid="chart-app-usage"
+                />
+              )}
 
               {/* Profile Summary */}
               <Card className="p-6 bg-muted/50">

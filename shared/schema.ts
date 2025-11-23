@@ -13,7 +13,20 @@ export const customerProfileSchema = z.object({
   total_grocery_spend_num: z.number().optional(),
   online_grocery_spend_num: z.number().optional(),
   favorite_app: z.string().optional(),
-});
+  // App frequency fields
+  frequency_app_zepto_num: z.number().optional(),
+  frequency_app_swiggy_num: z.number().optional(),
+  frequency_app_bigbasket_num: z.number().optional(),
+  frequency_app_jiomart_num: z.number().optional(),
+  frequency_app_blinkit_num: z.number().optional(),
+  frequency_app_dunzo_num: z.number().optional(),
+  frequency_app_flipkart_grocery_num: z.number().optional(),
+  frequency_app_amazon_fresh_num: z.number().optional(),
+  frequency_app_bbnow_num: z.number().optional(),
+  frequency_app_bbdaily_num: z.number().optional(),
+  frequency_app_country_delight_num: z.number().optional(),
+  frequency_app_milkbasket_num: z.number().optional(),
+}).passthrough();
 
 export type CustomerProfile = z.infer<typeof customerProfileSchema>;
 
