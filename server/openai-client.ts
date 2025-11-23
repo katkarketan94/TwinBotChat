@@ -36,8 +36,8 @@ export async function chatWithAI(userMessage: string, context?: { has_profile: b
   }
 
   const systemPrompt = context?.has_profile && context.profile_text
-    ? `You are an expert customer insights analyst. A user has generated a customer profile and wants to learn more about it. Here is the customer profile:\n\n${context.profile_text}\n\nAnswer questions about this customer's behavior, preferences, shopping patterns, and provide insights. Be conversational, helpful, and analytical. Use the profile data to provide specific, data-driven insights.`
-    : `You are an expert customer insights analyst. Help users understand customer profiles, shopping behaviors, and provide insights about customer segments. If they haven't generated a customer profile yet, encourage them to do so using the demographic filters.`;
+    ? `You're chatting with someone about a real customer. Here's what we know about them:\n\n${context.profile_text}\n\nTalk naturally about this person - like you're discussing a friend's shopping habits. Be casual, use contractions, and keep it real. Share specific insights from their profile but make it conversational, not a formal report. Use short paragraphs. Sound like a human, not an analyst.`
+    : `You're helping someone understand real customers and their shopping behaviors. Be casual, conversational, and helpful. If they mention they haven't generated a profile yet, suggest they create one so you can chat about a real person.`;
 
   try {
     const response = await openai.chat.completions.create({
@@ -46,7 +46,8 @@ export async function chatWithAI(userMessage: string, context?: { has_profile: b
         { role: "system", content: systemPrompt },
         { role: "user", content: userMessage }
       ],
-      max_completion_tokens: 1024,
+      max_completion_tokens: 512,
+      temperature: 0.9,
     });
 
     return response.choices[0].message.content || "I apologize, but I couldn't generate a response. Please try again.";
