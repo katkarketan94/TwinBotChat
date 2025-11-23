@@ -24,6 +24,7 @@ export default function Home() {
   const [selectedAgeBand, setSelectedAgeBand] = useState<string>("");
   const [selectedGender, setSelectedGender] = useState<string>("");
   const [selectedIncome, setSelectedIncome] = useState<string>("");
+  const [selectedOccupation, setSelectedOccupation] = useState<string>("");
 
   // Fetch demographic options
   const { data: options, isLoading: optionsLoading } = useQuery<DemographicOptions>({
@@ -99,9 +100,10 @@ export default function Home() {
       age_band: selectedAgeBand || undefined,
       gender: selectedGender || undefined,
       income_band: selectedIncome || undefined,
+      occupation: selectedOccupation || undefined,
     };
 
-    if (!preferences.city && !preferences.age_band && !preferences.gender && !preferences.income_band) {
+    if (!preferences.city && !preferences.age_band && !preferences.gender && !preferences.income_band && !preferences.occupation) {
       return;
     }
 
@@ -131,6 +133,7 @@ export default function Home() {
     setSelectedAgeBand("");
     setSelectedGender("");
     setSelectedIncome("");
+    setSelectedOccupation("");
   };
 
   return (
@@ -323,9 +326,23 @@ export default function Home() {
                     </Select>
                   </div>
 
+                  <div className="space-y-2">
+                    <Label htmlFor="occupation">Occupation</Label>
+                    <Select value={selectedOccupation} onValueChange={setSelectedOccupation}>
+                      <SelectTrigger id="occupation" data-testid="select-occupation">
+                        <SelectValue placeholder="Select occupation" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {options?.occupations.map(occupation => (
+                          <SelectItem key={occupation} value={occupation}>{occupation}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   <Button
                     onClick={handleGenerateTwin}
-                    disabled={generateTwinMutation.isPending || (!selectedCity && !selectedAgeBand && !selectedGender && !selectedIncome)}
+                    disabled={generateTwinMutation.isPending || (!selectedCity && !selectedAgeBand && !selectedGender && !selectedIncome && !selectedOccupation)}
                     className="w-full"
                     size="lg"
                     data-testid="button-generate"

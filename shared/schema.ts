@@ -36,6 +36,7 @@ export const twinPreferencesSchema = z.object({
   age_band: z.string().optional(),
   gender: z.string().optional(),
   income_band: z.string().optional(),
+  occupation: z.string().optional(),
 });
 
 export type TwinPreferences = z.infer<typeof twinPreferencesSchema>;
@@ -57,6 +58,7 @@ export const demographicOptionsSchema = z.object({
   age_bands: z.array(z.string()),
   genders: z.array(z.string()),
   income_bands: z.array(z.string()),
+  occupations: z.array(z.string()),
 });
 
 export type DemographicOptions = z.infer<typeof demographicOptionsSchema>;

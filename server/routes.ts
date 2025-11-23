@@ -25,7 +25,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const preferences = twinPreferencesSchema.parse(req.body);
       
       // Check if at least one preference is provided
-      if (!preferences.city && !preferences.age_band && !preferences.gender && !preferences.income_band) {
+      if (!preferences.city && !preferences.age_band && !preferences.gender && !preferences.income_band && !preferences.occupation) {
         return res.status(400).json({ error: 'Please provide at least one preference' });
       }
 

@@ -322,8 +322,15 @@ export class TwinEngine {
       'INR 10,00,001 to 15,00,000',
       'INR 15,00,001 to 20,00,000'
     ];
+    const occupations = [
+      'Salaried',
+      'Self-employed',
+      'Homemaker',
+      'Student',
+      'Retired'
+    ];
 
-    return { cities, age_bands, genders, income_bands };
+    return { cities, age_bands, genders, income_bands, occupations };
   }
 
   filterCandidates(preferences: any): CustomerRow[] {
@@ -357,6 +364,9 @@ export class TwinEngine {
       };
       const targetIncome = incomeMap[preferences.income_band] || preferences.income_mid;
       candidates = candidates.filter(c => Math.abs(c.income_mid - targetIncome) < 300000);
+    }
+    if (preferences.occupation_num !== undefined) {
+      candidates = candidates.filter(c => c.occupation_num === preferences.occupation_num);
     }
 
     return candidates;
@@ -476,6 +486,18 @@ export class TwinEngine {
     if (preferences.income_band) {
       internalPrefs.income_mid = incomeMap[preferences.income_band] || 750000.0;
       internalPrefs.income_band = preferences.income_band;
+    }
+
+    // Occupation to occupation_num
+    const occupationMap: { [key: string]: number } = {
+      'Salaried': 1.0,
+      'Self-employed': 2.0,
+      'Homemaker': 3.0,
+      'Student': 4.0,
+      'Retired': 5.0
+    };
+    if (preferences.occupation) {
+      internalPrefs.occupation_num = occupationMap[preferences.occupation] || 1.0;
     }
 
     // Create synthetic twin
