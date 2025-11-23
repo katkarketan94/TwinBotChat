@@ -31,8 +31,7 @@ function getFallbackResponse(userMessage: string, context?: { has_profile: boole
 export async function chatWithAI(userMessage: string, context?: { has_profile: boolean; profile_text?: string }): Promise<string> {
   // Check if OpenAI API key is available
   if (!process.env.OPENAI_API_KEY) {
-    console.warn('OpenAI API key not configured, using fallback responses');
-    return getFallbackResponse(userMessage, context);
+    throw new Error('OpenAI API key is not configured. Please check your environment variables.');
   }
 
   const systemPrompt = context?.has_profile && context.profile_text
@@ -51,11 +50,25 @@ export async function chatWithAI(userMessage: string, context?: { has_profile: b
 
     return response.choices[0].message.content || "I apologize, but I couldn't generate a response. Please try again.";
   } catch (error: any) {
-    console.error('OpenAI API error:', error?.code || error?.message);
-    // Use fallback response on API errors
-    if (error?.status === 429 || error?.code === 'insufficient_quota') {
-      console.warn('OpenAI quota exceeded or rate limited, using fallback responses');
+    const errorCode = error?.code || error?.status || error?.message;
+    const errorMessage = error?.message || 'Unknown error';
+    
+    console.error('OpenAI API Error Details:', {
+      code: error?.code,
+      status: error?.status,
+      message: error?.message,
+      type: error?.type
+    });
+    
+    // Throw the actual error so the user knows what's wrong
+    if (error?.code === 'insufficient_quota') {
+      throw new Error(`OpenAI API Error: Your API key has exceeded its quota or has no available credits. Please check your OpenAI account at https://platform.openai.com/account/billing/overview`);
+    } else if (error?.status === 401) {
+      throw new Error(`OpenAI API Error: Your API key is invalid or expired. Please check your OpenAI account settings.`);
+    } else if (error?.status === 429) {
+      throw new Error(`OpenAI API Error: Rate limit exceeded. Please try again in a moment.`);
+    } else {
+      throw new Error(`OpenAI API Error: ${errorMessage}`);
     }
-    return getFallbackResponse(userMessage, context);
   }
 }
