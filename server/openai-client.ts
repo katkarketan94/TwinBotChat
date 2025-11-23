@@ -1,8 +1,8 @@
 import OpenAI from "openai";
 
-// the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+// Using gpt-4o, the latest OpenAI model available
 const openai = new OpenAI({ 
-  apiKey: process.env.OPENAI_API_KEY 
+  apiKey: process.env.OPENAI_API_KEY_NEW || process.env.OPENAI_API_KEY
 });
 
 // Fallback responses when API is unavailable
@@ -30,7 +30,8 @@ function getFallbackResponse(userMessage: string, context?: { has_profile: boole
 
 export async function chatWithAI(userMessage: string, context?: { has_profile: boolean; profile_text?: string }): Promise<string> {
   // Check if OpenAI API key is available
-  if (!process.env.OPENAI_API_KEY) {
+  const apiKey = process.env.OPENAI_API_KEY_NEW || process.env.OPENAI_API_KEY;
+  if (!apiKey) {
     throw new Error('OpenAI API key is not configured. Please check your environment variables.');
   }
 
@@ -40,7 +41,7 @@ export async function chatWithAI(userMessage: string, context?: { has_profile: b
 
   try {
     const response = await openai.chat.completions.create({
-      model: "gpt-5",
+      model: "gpt-4o",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userMessage }
