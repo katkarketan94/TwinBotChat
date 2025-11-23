@@ -77,8 +77,15 @@ export default function Home() {
       };
       setMessages(prev => [...prev, assistantMessage]);
     },
-    onError: () => {
+    onError: (error) => {
       setIsTyping(false);
+      const errorMessage: ChatMessage = {
+        id: Date.now().toString() + '-error',
+        role: 'assistant',
+        content: "I encountered an error processing your request. Please try again. If the problem persists, you can still view and explore the customer profile displayed on the right.",
+        timestamp: Date.now(),
+      };
+      setMessages(prev => [...prev, errorMessage]);
     },
   });
 
