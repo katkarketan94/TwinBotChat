@@ -124,9 +124,8 @@ export class TwinEngine {
       centroid[col] = values.reduce((sum, v) => sum + v, 0) / values.length;
     }
 
-    // Find customer closest to centroid using Euclidean distance
-    let minDistance = Infinity;
-    let nearest: CustomerRow | null = null;
+    // Find customers close to centroid using Euclidean distance
+    const distances: Array<{ customer: CustomerRow; distance: number }> = [];
 
     for (const customer of candidates) {
       let distance = 0;
@@ -138,14 +137,23 @@ export class TwinEngine {
         distance += diff * diff;
       }
       distance = Math.sqrt(distance);
-
-      if (distance < minDistance) {
-        minDistance = distance;
-        nearest = customer;
-      }
+      distances.push({ customer, distance });
     }
 
-    return nearest;
+    // Sort by distance
+    distances.sort((a, b) => a.distance - b.distance);
+
+    // Find the distance threshold (within 5% of minimum distance)
+    const minDistance = distances[0].distance;
+    const threshold = minDistance * 1.05;
+    
+    // Get all candidates within threshold
+    const closestCandidates = distances
+      .filter(d => d.distance <= threshold)
+      .map(d => d.customer);
+
+    // Randomly pick from closest candidates for diversity
+    return closestCandidates[Math.floor(Math.random() * closestCandidates.length)];
   }
 
   generateTwin(preferences: TwinPreferences) {
@@ -156,8 +164,43 @@ export class TwinEngine {
     let candidates = this.filterCandidates(cleanPreferences);
     let relaxedFilters = false;
 
+    // If no candidates, progressively relax filters
     if (candidates.length === 0) {
-      candidates = this.customers;
+      // Try: city + age + gender
+      candidates = this.filterCandidates({ 
+        city: cleanPreferences.city, 
+        age_band: cleanPreferences.age_band, 
+        gender: cleanPreferences.gender 
+      });
+      
+      if (candidates.length === 0) {
+        // Try: city + gender (drop age)
+        candidates = this.filterCandidates({ 
+          city: cleanPreferences.city, 
+          gender: cleanPreferences.gender 
+        });
+      }
+      
+      if (candidates.length === 0) {
+        // Try: city + age (drop gender)
+        candidates = this.filterCandidates({ 
+          city: cleanPreferences.city, 
+          age_band: cleanPreferences.age_band 
+        });
+      }
+      
+      if (candidates.length === 0) {
+        // Try: just city
+        candidates = this.filterCandidates({ 
+          city: cleanPreferences.city 
+        });
+      }
+      
+      if (candidates.length === 0) {
+        // Fall back to all customers
+        candidates = this.customers;
+      }
+      
       relaxedFilters = true;
     }
 
