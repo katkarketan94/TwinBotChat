@@ -330,7 +330,7 @@ export class TwinEngine {
     return `${firstName} ${lastName}`;
   }
 
-  buildProfileDict(row: CustomerRow): CustomerProfile {
+  buildProfileDict(row: CustomerRow): any {
     // Find favorite app
     let favoriteApp = null;
     const freqCols = Object.keys(row).filter(k => k.startsWith('frequency_app_') && k.endsWith('_num'));
@@ -344,7 +344,8 @@ export class TwinEngine {
       }
     }
 
-    return {
+    // Build the profile dict with all app frequency fields
+    const profileDict: any = {
       name: this.generateName(row),
       city: row.city,
       age_band: row.age_band,
@@ -357,6 +358,40 @@ export class TwinEngine {
       online_grocery_spend_num: row.online_grocery_spend_num,
       favorite_app: favoriteApp || undefined,
     };
+
+    // Add all app frequency fields
+    const appFreqFields = [
+      'frequency_app_zepto_num',
+      'frequency_app_swiggy_num',
+      'frequency_app_bigbasket_num',
+      'frequency_app_jiomart_num',
+      'frequency_app_blinkit_num',
+      'frequency_app_dunzo_num',
+      'frequency_app_flipkart_grocery_num',
+      'frequency_app_amazon_fresh_num',
+      'frequency_app_bbnow_num',
+      'frequency_app_bbdaily_num',
+      'frequency_app_country_delight_num',
+      'frequency_app_milkbasket_num',
+    ];
+
+    for (const field of appFreqFields) {
+      if (field in row) {
+        const val = row[field];
+        // Convert empty strings to 0, and ensure it's a number
+        if (typeof val === 'number' && !isNaN(val)) {
+          profileDict[field] = val;
+        } else if (val === '' || val === undefined || isNaN(Number(val))) {
+          profileDict[field] = 0;
+        } else {
+          profileDict[field] = Number(val);
+        }
+      } else {
+        profileDict[field] = 0;
+      }
+    }
+
+    return profileDict;
   }
 }
 
