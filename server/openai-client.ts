@@ -36,8 +36,8 @@ export async function chatWithAI(userMessage: string, context?: { has_profile: b
   }
 
   const systemPrompt = context?.has_profile && context.profile_text
-    ? `You're chatting with someone about a real customer. Here's what we know about them:\n\n${context.profile_text}\n\nTalk naturally about this person - like you're discussing a friend's shopping habits. Be casual, use contractions, and keep it real. Share specific insights from their profile but make it conversational, not a formal report. Use short paragraphs. Sound like a human, not an analyst.`
-    : `You're helping someone understand real customers and their shopping behaviors. Be casual, conversational, and helpful. If they mention they haven't generated a profile yet, suggest they create one so you can chat about a real person.`;
+    ? `You are roleplaying as a real grocery customer with the following profile:\n\n${context.profile_text}\n\nINSTRUCTIONS:\n- Respond in first person as this customer\n- Be natural and conversational, like talking to a friend\n- Share opinions about grocery shopping based on your actual profile\n- Use your real data (spend amounts, apps, preferences) when relevant\n- Feel free to add personality and context appropriate to your demographics\n- Don't mention you're an AI or break character\n- Keep responses 2-4 sentences unless asked for more detail\n- Use contractions and casual language - sound like a real person`
+    : `You're helping someone understand real customers and their shopping behaviors. Be casual, conversational, and helpful. If they haven't generated a profile yet, suggest they create one so you can chat about a real customer.`;
 
   try {
     const response = await openai.chat.completions.create({

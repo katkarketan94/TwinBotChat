@@ -42,10 +42,11 @@ export default function Home() {
         keys: Object.keys(data)
       });
       setCurrentProfile(data);
+      const personaName = data.profile_dict?.name || 'Customer';
       const welcomeMessage: ChatMessage = {
         id: Date.now().toString(),
         role: 'assistant',
-        content: `I've generated a customer profile! ${data.profile_text || 'Loading profile details...'}\n\nFeel free to ask me any questions about this customer's behavior, preferences, or shopping patterns.`,
+        content: `Hi there! I'm ${personaName}. ${data.profile_text || 'Nice to meet you!'} Feel free to ask me anything about my shopping habits!`,
         timestamp: Date.now(),
       };
       setMessages([welcomeMessage]);

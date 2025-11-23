@@ -28,6 +28,7 @@ interface TwinPreferences {
 }
 
 interface CustomerProfile {
+  name: string;
   city: string;
   age_band: string;
   income_band: string;
@@ -127,7 +128,7 @@ export class TwinEngine {
     let minDistance = Infinity;
     let nearest: CustomerRow | null = null;
 
-    for (const customer of this.customers) {
+    for (const customer of candidates) {
       let distance = 0;
       for (const col of this.numericColumns) {
         const val = typeof customer[col] === 'number' && !isNaN(customer[col]) 
@@ -242,14 +243,15 @@ export class TwinEngine {
       ? channelBits.join(', ')
       : 'no clear stated channel preference';
 
+    const name = this.generateName(row);
     const lines: string[] = [];
     lines.push(
-      `This customer lives in ${city}, is in the age band ${ageBand}, with household income ${incomeBand}, identifies as ${gender}, and is a ${occupation}.`
+      `I'm ${name}, a ${gender.toLowerCase()} living in ${city}, age ${ageBand}, with household income ${incomeBand}. I work as a ${occupation}.`
     );
-    lines.push(`They ${planningDesc} and ${tenureDesc}.`);
+    lines.push(`I ${planningDesc} and ${tenureDesc}.`);
     
     if (totalSpend !== undefined && !isNaN(totalSpend)) {
-      lines.push(`They spend roughly INR ${Math.round(totalSpend).toLocaleString('en-IN')} per month on groceries in total.`);
+      lines.push(`I spend roughly INR ${Math.round(totalSpend).toLocaleString('en-IN')} per month on groceries in total.`);
     }
     
     if (onlineSpend !== undefined && !isNaN(onlineSpend)) {
@@ -258,15 +260,31 @@ export class TwinEngine {
       );
     }
     
-    lines.push(`In terms of shopping channels, they prefer ${channelDesc}.`);
+    lines.push(`In terms of shopping channels, I prefer ${channelDesc}.`);
     
     if (favoriteApp) {
-      lines.push(`Their most frequently used app appears to be ${favoriteApp}.`);
+      lines.push(`My most frequently used app is ${favoriteApp}.`);
     } else {
-      lines.push('Their most frequently used app is unclear from the data.');
+      lines.push('My most frequently used app varies depending on deals and availability.');
     }
 
     return lines.join(' ');
+  }
+
+  generateName(row: CustomerRow): string {
+    const femaleNames = ['Priya', 'Anjali', 'Neha', 'Sunita', 'Divya', 'Asha', 'Isha', 'Kavya', 'Ritika', 'Meera'];
+    const maleNames = ['Arjun', 'Rohan', 'Vikram', 'Aditya', 'Rajesh', 'Sanjay', 'Nikhil', 'Amit', 'Karan', 'Deepak'];
+    const surnames = ['Sharma', 'Patel', 'Gupta', 'Singh', 'Verma', 'Kumar', 'Reddy', 'Iyer', 'Nair', 'Das'];
+    
+    const isFemale = row.gender === 'Female';
+    const names = isFemale ? femaleNames : maleNames;
+    
+    // Use customer_id hash to ensure consistent names
+    const hash = row.customer_id.charCodeAt(1) + row.customer_id.charCodeAt(row.customer_id.length - 1);
+    const firstName = names[hash % names.length];
+    const lastName = surnames[(hash * 7) % surnames.length];
+    
+    return `${firstName} ${lastName}`;
   }
 
   buildProfileDict(row: CustomerRow): CustomerProfile {
@@ -284,6 +302,7 @@ export class TwinEngine {
     }
 
     return {
+      name: this.generateName(row),
       city: row.city,
       age_band: row.age_band,
       income_band: row.income_band,
