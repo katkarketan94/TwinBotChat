@@ -35,7 +35,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Build profile_dict for frontend compatibility
       const profile_dict: any = {
-        name: `${displayProfile.demographics.gender === 'Male' ? 'Mr.' : 'Ms.'} ${displayProfile.demographics.city.split(' ')[0]}`,
+        name: twinEngine.generateRealisticName(displayProfile.demographics.gender),
         city: displayProfile.demographics.city,
         age_band: displayProfile.demographics.age_band,
         income_band: displayProfile.demographics.income_band,

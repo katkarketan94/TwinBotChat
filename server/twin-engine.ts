@@ -31,6 +31,35 @@ export interface PersonaProfile {
 }
 
 export class PersonaBuilder {
+  // Realistic Indian names for name generation
+  static readonly MALE_FIRST_NAMES = [
+    'Rahul', 'Arjun', 'Vikram', 'Arun', 'Amit', 'Sanjay', 'Rohan', 'Nikhil',
+    'Karan', 'Akshay', 'Prateek', 'Ashok', 'Harish', 'Manoj', 'Suresh', 'Ravi',
+    'Ajay', 'Varun', 'Anand', 'Deepak', 'Hari', 'Naveen', 'Rajesh', 'Vivek',
+    'Gaurav', 'Aman', 'Mohit', 'Shailesh', 'Bhavik', 'Parth', 'Sandeep', 'Kumar'
+  ];
+
+  static readonly FEMALE_FIRST_NAMES = [
+    'Priya', 'Anjali', 'Neha', 'Pooja', 'Isha', 'Divya', 'Shruti', 'Sneha',
+    'Kavya', 'Meera', 'Ananya', 'Swati', 'Diya', 'Sakshi', 'Nisha', 'Vaanya',
+    'Aisha', 'Rani', 'Simran', 'Richa', 'Shaila', 'Tara', 'Vidya', 'Leela',
+    'Geeta', 'Hemlata', 'Madhuri', 'Nandini', 'Pallavi', 'Rashmi', 'Sarika', 'Sunita'
+  ];
+
+  static readonly LAST_NAMES = [
+    'Sharma', 'Patel', 'Singh', 'Kumar', 'Gupta', 'Rao', 'Desai', 'Reddy',
+    'Verma', 'Mishra', 'Pandey', 'Tripathi', 'Joshi', 'Iyer', 'Nair', 'Kapoor',
+    'Malhotra', 'Khanna', 'Arora', 'Bhat', 'Menon', 'Dutta', 'Das', 'Roy',
+    'Bose', 'Sinha', 'Chatterjee', 'Banerjee', 'Mukherjee', 'Ganguly', 'Dey', 'Sen'
+  ];
+
+  static generateRealisticName(gender: string): string {
+    const firstNames = gender === 'Male' ? this.MALE_FIRST_NAMES : this.FEMALE_FIRST_NAMES;
+    const firstNameIdx = Math.floor(Math.random() * firstNames.length);
+    const lastNameIdx = Math.floor(Math.random() * this.LAST_NAMES.length);
+    return `${firstNames[firstNameIdx]} ${this.LAST_NAMES[lastNameIdx]}`;
+  }
+
   // Mapping dictionaries
   static readonly PLANNING_STYLE_MAP: { [key: number]: string } = {
     0: "never plans groceries",
@@ -404,6 +433,10 @@ export class TwinEngine {
     syntheticProfile._relaxed_filters = relaxedFilters;
 
     return syntheticProfile;
+  }
+
+  generateRealisticName(gender: string): string {
+    return PersonaBuilder.generateRealisticName(gender);
   }
 
   generatePersona(preferences: TwinPreferences) {

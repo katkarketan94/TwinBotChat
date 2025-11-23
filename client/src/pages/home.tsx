@@ -388,7 +388,7 @@ export default function Home() {
                     <div>
                       <p className="text-sm text-muted-foreground">Total Monthly Spend</p>
                       <p className="text-xl font-semibold" data-testid="text-total-spend">
-                        ₹{currentProfile.profile_dict.total_grocery_spend_num.toLocaleString('en-IN')}
+                        ₹{Math.round(currentProfile.profile_dict.total_grocery_spend_num).toLocaleString('en-IN')}
                       </p>
                     </div>
                   )}
@@ -396,7 +396,7 @@ export default function Home() {
                     <div>
                       <p className="text-sm text-muted-foreground">Online Spend</p>
                       <p className="text-xl font-semibold" data-testid="text-online-spend">
-                        ₹{currentProfile.profile_dict.online_grocery_spend_num.toLocaleString('en-IN')}
+                        ₹{Math.round(currentProfile.profile_dict.online_grocery_spend_num).toLocaleString('en-IN')}
                       </p>
                     </div>
                   )}
