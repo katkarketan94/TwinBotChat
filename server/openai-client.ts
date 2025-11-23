@@ -28,16 +28,22 @@ function getFallbackResponse(userMessage: string, context?: { has_profile: boole
   return "That's a great question about customer behavior! Based on the profile information shown, I can help you understand this customer segment better. The profile includes detailed information about their demographics, financial behavior, and shopping preferences. What specific aspect would you like to explore?";
 }
 
-export async function chatWithAI(userMessage: string, context?: { has_profile: boolean; profile_text?: string }): Promise<string> {
+export async function chatWithAI(userMessage: string, context?: { has_profile: boolean; profile_text?: string; chat_system_prompt?: string }): Promise<string> {
   // Check if OpenAI API key is available
   const apiKey = process.env.OPENAI_API_KEY_NEW || process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw new Error('OpenAI API key is not configured. Please check your environment variables.');
   }
 
-  const systemPrompt = context?.has_profile && context.profile_text
-    ? `You are roleplaying as a real grocery customer with the following profile:\n\n${context.profile_text}\n\nINSTRUCTIONS:\n- Respond in first person as this customer\n- Be natural and conversational, like talking to a friend\n- Share opinions about grocery shopping based on your actual profile\n- Use your real data (spend amounts, apps, preferences) when relevant\n- Feel free to add personality and context appropriate to your demographics\n- Don't mention you're an AI or break character\n- Keep responses 2-4 sentences unless asked for more detail\n- Use contractions and casual language - sound like a real person`
-    : `You're helping someone understand real customers and their shopping behaviors. Be casual, conversational, and helpful. If they haven't generated a profile yet, suggest they create one so you can chat about a real customer.`;
+  // Use the new chat_system_prompt if available, otherwise fall back to legacy prompt
+  let systemPrompt: string;
+  if (context?.chat_system_prompt) {
+    systemPrompt = context.chat_system_prompt;
+  } else if (context?.has_profile && context.profile_text) {
+    systemPrompt = `You are roleplaying as a real grocery customer with the following profile:\n\n${context.profile_text}\n\nINSTRUCTIONS:\n- Respond in first person as this customer\n- Be natural and conversational, like talking to a friend\n- Share opinions about grocery shopping based on your actual profile\n- Use your real data (spend amounts, apps, preferences) when relevant\n- Feel free to add personality and context appropriate to your demographics\n- Don't mention you're an AI or break character\n- Keep responses 2-4 sentences unless asked for more detail\n- Use contractions and casual language - sound like a real person`;
+  } else {
+    systemPrompt = `You're helping someone understand real customers and their shopping behaviors. Be casual, conversational, and helpful. If they haven't generated a profile yet, suggest they create one so you can chat about a real customer.`;
+  }
 
   try {
     const response = await openai.chat.completions.create({

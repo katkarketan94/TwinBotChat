@@ -1,49 +1,250 @@
-import * as fs from 'fs';
-import * as path from 'path';
+import fs from 'fs';
+import path from 'path';
 import { fileURLToPath } from 'url';
 import { parse } from 'csv-parse/sync';
+import type { TwinPreferences } from '@shared/schema';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-interface CustomerRow {
-  customer_id: string;
-  city: string;
-  gender: string;
-  occupation: string;
-  age_band: string;
-  income_band: string;
-  online_tenure_years: number;
-  planning_style_index: number;
-  total_grocery_spend_num: number;
-  online_grocery_spend_num: number;
+export interface CustomerRow {
   [key: string]: any;
 }
 
-interface TwinPreferences {
-  city?: string;
-  age_band?: string;
-  gender?: string;
-  income_band?: string;
+export interface PersonaProfile {
+  demographics: {
+    city: string;
+    gender: string;
+    age_band: string;
+    income_band: string;
+    occupation?: string;
+  };
+  shopping_behavior: {
+    planning_style?: string;
+    online_shopping_experience?: string;
+    shopping_frequency?: string;
+  };
+  spending: {
+    monthly_grocery_budget?: string;
+    online_grocery_spend?: string;
+    online_shopping_share?: string;
+  };
 }
 
-interface CustomerProfile {
-  name: string;
-  city: string;
-  age_band: string;
-  income_band: string;
-  gender: string;
-  occupation?: string;
-  online_tenure_years?: number;
-  planning_style_index?: number;
-  total_grocery_spend_num?: number;
-  online_grocery_spend_num?: number;
-  favorite_app?: string;
+export class PersonaBuilder {
+  // Mapping dictionaries
+  static readonly PLANNING_STYLE_MAP: { [key: number]: string } = {
+    0: "never plans groceries",
+    1: "used to plan but now buys more unplanned, frequent orders due to instant delivery",
+    2: "always plans grocery purchases",
+    3: "never used to plan but started planning after e-grocery apps"
+  };
+
+  static readonly GENDER_MAP: { [key: number]: string } = {
+    0: "Female",
+    1: "Male"
+  };
+
+  static readonly AGE_MAP: { [key: number]: string } = {
+    21.5: "18-25 years",
+    28.0: "26-30 years",
+    33.0: "31-35 years",
+    38.0: "36-40 years",
+    45.0: "More than 40 years"
+  };
+
+  static readonly INCOME_MAP: { [key: number]: string } = {
+    150000.0: "Less than INR 3,00,000",
+    400000.0: "INR 3,00,001 to 5,00,000",
+    750000.0: "INR 5,00,001 to 10,00,000",
+    1250000.0: "INR 10,00,001 to 15,00,000",
+    1750000.0: "INR 15,00,001 to 20,00,000"
+  };
+
+  static readonly OCCUPATION_MAP: { [key: number]: string } = {
+    1.0: "Salaried",
+    2.0: "Self-employed",
+    3.0: "Homemaker",
+    4.0: "Student",
+    5.0: "Retired"
+  };
+
+  static buildDisplayProfile(syntheticProfile: any): PersonaProfile {
+    const profile: PersonaProfile = {
+      demographics: {
+        city: syntheticProfile.city || 'Unknown',
+        gender: this.GENDER_MAP[Math.round(syntheticProfile.gender_num) as keyof typeof this.GENDER_MAP] || 'Unknown',
+        age_band: this.AGE_MAP[syntheticProfile.age_mid as keyof typeof this.AGE_MAP] || 'Unknown',
+        income_band: this.INCOME_MAP[syntheticProfile.income_mid as keyof typeof this.INCOME_MAP] || 'Unknown',
+        occupation: this.OCCUPATION_MAP[syntheticProfile.occupation_num as keyof typeof this.OCCUPATION_MAP] || 'Unknown'
+      },
+      shopping_behavior: {},
+      spending: {}
+    };
+
+    // Planning style
+    const planningIdx = syntheticProfile.planning_style_index;
+    if (planningIdx !== null && planningIdx !== undefined && !isNaN(planningIdx)) {
+      profile.shopping_behavior.planning_style = this.PLANNING_STYLE_MAP[Math.round(planningIdx) as keyof typeof this.PLANNING_STYLE_MAP] || 'Unknown';
+    }
+
+    // Online tenure
+    const tenure = syntheticProfile.online_tenure_years;
+    if (tenure !== null && tenure !== undefined && !isNaN(tenure)) {
+      profile.shopping_behavior.online_shopping_experience = `${tenure.toFixed(1)} years`;
+    }
+
+    // Shopping frequency
+    const freq = syntheticProfile.planned_monthly_freq_num;
+    if (freq !== null && freq !== undefined && !isNaN(freq)) {
+      if (freq < 2) {
+        profile.shopping_behavior.shopping_frequency = "Once a month";
+      } else if (freq < 4) {
+        profile.shopping_behavior.shopping_frequency = "2-3 times a month";
+      } else if (freq < 8) {
+        profile.shopping_behavior.shopping_frequency = "Weekly";
+      } else {
+        profile.shopping_behavior.shopping_frequency = "Multiple times a week";
+      }
+    }
+
+    // Monthly grocery spend
+    const totalSpend = syntheticProfile.total_grocery_spend_num;
+    if (totalSpend !== null && totalSpend !== undefined && !isNaN(totalSpend)) {
+      profile.spending.monthly_grocery_budget = `INR ${Math.round(totalSpend).toLocaleString('en-IN')}`;
+    }
+
+    // Online spend
+    const onlineSpend = syntheticProfile.online_grocery_spend_num;
+    if (onlineSpend !== null && onlineSpend !== undefined && !isNaN(onlineSpend)) {
+      profile.spending.online_grocery_spend = `INR ${Math.round(onlineSpend).toLocaleString('en-IN')}`;
+
+      if (totalSpend && totalSpend > 0) {
+        const onlineShare = (onlineSpend / totalSpend) * 100;
+        profile.spending.online_shopping_share = `${Math.round(onlineShare)}%`;
+      }
+    }
+
+    return profile;
+  }
+
+  static buildPersonaDescription(displayProfile: PersonaProfile, syntheticProfile: any): string {
+    const demo = displayProfile.demographics;
+    const behavior = displayProfile.shopping_behavior;
+    const spending = displayProfile.spending;
+
+    const lines: string[] = [];
+
+    // Intro
+    lines.push(
+      `I'm a ${demo.age_band} ${demo.gender.toLowerCase()} living in ${demo.city}. ` +
+      `I work as a ${demo.occupation?.toLowerCase() || 'professional'} with a household income of ${demo.income_band.toLowerCase()}.`
+    );
+
+    // Shopping behavior
+    const planning = behavior.planning_style;
+    if (planning) {
+      lines.push(`When it comes to grocery shopping, I ${planning}.`);
+    }
+
+    const exp = behavior.online_shopping_experience;
+    if (exp && exp !== "Not specified") {
+      lines.push(`I've been shopping for groceries online for about ${exp}.`);
+    }
+
+    const freq = behavior.shopping_frequency;
+    if (freq) {
+      lines.push(`I typically shop ${freq.toLowerCase()}.`);
+    }
+
+    // Spending
+    const budget = spending.monthly_grocery_budget;
+    if (budget) {
+      lines.push(`My monthly grocery budget is around ${budget}.`);
+    }
+
+    const onlineSpend = spending.online_grocery_spend;
+    const onlineShare = spending.online_shopping_share;
+    if (onlineSpend && onlineShare) {
+      lines.push(
+        `Of that, I spend about ${onlineSpend} through online channels, ` +
+        `which is ${onlineShare} of my total grocery shopping.`
+      );
+    }
+
+    return lines.join(" ");
+  }
+
+  static buildChatSystemPrompt(displayProfile: PersonaProfile, syntheticProfile: any): string {
+    const personaDesc = this.buildPersonaDescription(displayProfile, syntheticProfile);
+
+    const keyFeatures: { [key: string]: any } = {
+      planning_style_index: syntheticProfile.planning_style_index,
+      online_tenure_years: syntheticProfile.online_tenure_years,
+      total_grocery_spend_num: syntheticProfile.total_grocery_spend_num,
+      online_grocery_spend_num: syntheticProfile.online_grocery_spend_num,
+      planned_monthly_freq_num: syntheticProfile.planned_monthly_freq_num,
+    };
+
+    const appPrefs: { [key: string]: number } = {};
+    for (const key in syntheticProfile) {
+      if (key.startsWith('preferred2yrs_')) {
+        const appName = key.replace('preferred2yrs_', '');
+        const val = syntheticProfile[key];
+        if (val && !isNaN(val)) {
+          appPrefs[appName] = val;
+        }
+      }
+    }
+
+    const appPrefsText = Object.entries(appPrefs)
+      .sort((a, b) => (b[1] as number) - (a[1] as number))
+      .slice(0, 10)
+      .map(([k, v]) => `- ${k}: ${(v as number).toFixed(2)}`)
+      .join('\n');
+
+    return `You are roleplaying as a real grocery shopping customer with the following profile:
+
+${personaDesc}
+
+DETAILED PROFILE DATA:
+Demographics:
+- City: ${displayProfile.demographics.city}
+- Gender: ${displayProfile.demographics.gender}
+- Age: ${displayProfile.demographics.age_band}
+- Income: ${displayProfile.demographics.income_band}
+- Occupation: ${displayProfile.demographics.occupation}
+
+Shopping Behavior:
+- Planning style: ${displayProfile.shopping_behavior.planning_style || 'Not specified'}
+- Online experience: ${displayProfile.shopping_behavior.online_shopping_experience || 'Not specified'}
+- Shopping frequency: ${displayProfile.shopping_behavior.shopping_frequency || 'Not specified'}
+
+Spending:
+- Monthly budget: ${displayProfile.spending.monthly_grocery_budget || 'Not specified'}
+- Online spend: ${displayProfile.spending.online_grocery_spend || 'Not specified'}
+- Online share: ${displayProfile.spending.online_shopping_share || 'Not specified'}
+
+App Preferences (0-1 scale, higher = more preferred):
+${appPrefsText}
+
+INSTRUCTIONS:
+- Respond in first person as this customer
+- Be natural, conversational, and authentic
+- Reference your actual data when relevant (budget, apps, habits)
+- Share opinions based on your profile (e.g., if you always plan, talk about meal planning)
+- Feel free to elaborate based on your demographics (e.g., homemaker vs. salaried professional)
+- Stay in character - you're a real person, not an AI
+- Keep responses 2-4 sentences unless asked for more detail
+- If asked about specific features not in your profile, politely indicate you haven't tried it or don't focus on that
+
+Remember: You ARE this customer. Their preferences, habits, and circumstances are YOUR preferences, habits, and circumstances.`;
+  }
 }
 
 export class TwinEngine {
   private customers: CustomerRow[];
   private numericColumns: string[];
+  private categoricalColumns = ['city'];
 
   constructor(csvPath: string) {
     const csvContent = fs.readFileSync(csvPath, 'utf-8');
@@ -70,7 +271,13 @@ export class TwinEngine {
   }
 
   getOptions() {
-    const cities = [...new Set(this.customers.map(c => c.city))].filter(Boolean).sort();
+    const citiesSet = new Set(this.customers.map(c => c.city));
+    const citiesArray: string[] = [];
+    citiesSet.forEach(c => {
+      if (c) citiesArray.push(c);
+    });
+    const cities = citiesArray.sort();
+    
     const age_bands = [
       '18-25 years',
       '26-30 years',
@@ -84,35 +291,56 @@ export class TwinEngine {
       'INR 3,00,001 to 5,00,000',
       'INR 5,00,001 to 10,00,000',
       'INR 10,00,001 to 15,00,000',
-      'INR 15,00,001 to 20,00,000',
-      'More than INR 20,00,000'
+      'INR 15,00,001 to 20,00,000'
     ];
 
     return { cities, age_bands, genders, income_bands };
   }
 
-  filterCandidates(preferences: TwinPreferences): CustomerRow[] {
+  filterCandidates(preferences: any): CustomerRow[] {
     let candidates = this.customers;
 
     if (preferences.city) {
       candidates = candidates.filter(c => c.city === preferences.city);
     }
-    if (preferences.age_band) {
-      candidates = candidates.filter(c => c.age_band === preferences.age_band);
+    if (preferences.age_mid !== undefined) {
+      // Find closest age band
+      const ageMap: { [key: string]: number } = {
+        '18-25 years': 21.5,
+        '26-30 years': 28.0,
+        '31-35 years': 33.0,
+        '36-40 years': 38.0,
+        'More than 40 years': 45.0
+      };
+      const targetAge = ageMap[preferences.age_band] || preferences.age_mid;
+      candidates = candidates.filter(c => Math.abs(c.age_mid - targetAge) < 5);
     }
-    if (preferences.gender) {
-      candidates = candidates.filter(c => c.gender === preferences.gender);
+    if (preferences.gender_num !== undefined) {
+      candidates = candidates.filter(c => c.gender_num === preferences.gender_num);
     }
-    if (preferences.income_band) {
-      candidates = candidates.filter(c => c.income_band === preferences.income_band);
+    if (preferences.income_mid !== undefined) {
+      const incomeMap: { [key: string]: number } = {
+        'Less than INR 3,00,000': 150000.0,
+        'INR 3,00,001 to 5,00,000': 400000.0,
+        'INR 5,00,001 to 10,00,000': 750000.0,
+        'INR 10,00,001 to 15,00,000': 1250000.0,
+        'INR 15,00,001 to 20,00,000': 1750000.0
+      };
+      const targetIncome = incomeMap[preferences.income_band] || preferences.income_mid;
+      candidates = candidates.filter(c => Math.abs(c.income_mid - targetIncome) < 300000);
     }
 
     return candidates;
   }
 
-  pickNearest(candidates: CustomerRow[]): CustomerRow | null {
-    if (candidates.length === 0) return null;
-    if (candidates.length === 1) return candidates[0];
+  createSyntheticTwin(preferences: any, topK: number = 10): any {
+    let candidates = this.filterCandidates(preferences);
+    let relaxedFilters = false;
+
+    if (candidates.length === 0) {
+      candidates = this.customers;
+      relaxedFilters = true;
+    }
 
     // Calculate centroid of candidates' numeric features
     const centroid: { [key: string]: number } = {};
@@ -124,302 +352,138 @@ export class TwinEngine {
       centroid[col] = values.reduce((sum, v) => sum + v, 0) / values.length;
     }
 
-    // Find customers close to centroid using Euclidean distance
-    const distances: Array<{ customer: CustomerRow; distance: number }> = [];
+    // Find top-k customers closest to centroid
+    const distances: Array<{ index: number; distance: number }> = [];
 
-    for (const customer of candidates) {
+    for (let i = 0; i < candidates.length; i++) {
       let distance = 0;
       for (const col of this.numericColumns) {
-        const val = typeof customer[col] === 'number' && !isNaN(customer[col]) 
-          ? customer[col] 
+        const val = typeof candidates[i][col] === 'number' && !isNaN(candidates[i][col])
+          ? candidates[i][col]
           : 0;
         const diff = val - centroid[col];
         distance += diff * diff;
       }
       distance = Math.sqrt(distance);
-      distances.push({ customer, distance });
+      distances.push({ index: i, distance });
     }
 
-    // Sort by distance
     distances.sort((a, b) => a.distance - b.distance);
+    const topIndices = distances.slice(0, Math.min(topK, distances.length)).map(d => d.index);
 
-    // Find the distance threshold (within 5% of minimum distance)
-    const minDistance = distances[0].distance;
-    const threshold = minDistance * 1.05;
-    
-    // Get all candidates within threshold
-    const closestCandidates = distances
-      .filter(d => d.distance <= threshold)
-      .map(d => d.customer);
+    // Create weighted average of top-k customers
+    const weights = topIndices.map((_, i) => 1.0 / (i + 1)); // Inverse ranking weights
+    const sumWeights = weights.reduce((a, b) => a + b, 0);
+    const normalizedWeights = weights.map(w => w / sumWeights);
 
-    // Randomly pick from closest candidates for diversity
-    return closestCandidates[Math.floor(Math.random() * closestCandidates.length)];
+    const syntheticProfile: any = {};
+
+    // Average numeric features
+    for (const col of this.numericColumns) {
+      let sum = 0;
+      for (let i = 0; i < topIndices.length; i++) {
+        const val = candidates[topIndices[i]][col];
+        sum += (typeof val === 'number' && !isNaN(val) ? val : 0) * normalizedWeights[i];
+      }
+      syntheticProfile[col] = sum;
+    }
+
+    // Copy categorical features from preferences or first similar customer
+    for (const key in preferences) {
+      if (preferences[key]) {
+        syntheticProfile[key] = preferences[key];
+      }
+    }
+    if (!syntheticProfile.city) {
+      syntheticProfile.city = candidates[topIndices[0]].city;
+    }
+
+    syntheticProfile._synthetic = true;
+    syntheticProfile._based_on_customers = topIndices.map(i => candidates[i].customer_id);
+    syntheticProfile._weights = normalizedWeights;
+    syntheticProfile._relaxed_filters = relaxedFilters;
+
+    return syntheticProfile;
   }
 
-  generateTwin(preferences: TwinPreferences) {
-    // Remove any invalid keys
-    const cleanPreferences = { ...preferences };
-    delete (cleanPreferences as any).segment_k3;
+  generatePersona(preferences: TwinPreferences) {
+    // Convert user-friendly inputs to internal format
+    const internalPrefs: any = {};
 
-    let candidates = this.filterCandidates(cleanPreferences);
-    let relaxedFilters = false;
-
-    // If no candidates, progressively relax filters
-    if (candidates.length === 0) {
-      // Try: city + age + gender
-      candidates = this.filterCandidates({ 
-        city: cleanPreferences.city, 
-        age_band: cleanPreferences.age_band, 
-        gender: cleanPreferences.gender 
-      });
-      
-      if (candidates.length === 0) {
-        // Try: city + gender (drop age)
-        candidates = this.filterCandidates({ 
-          city: cleanPreferences.city, 
-          gender: cleanPreferences.gender 
-        });
-      }
-      
-      if (candidates.length === 0) {
-        // Try: city + age (drop gender)
-        candidates = this.filterCandidates({ 
-          city: cleanPreferences.city, 
-          age_band: cleanPreferences.age_band 
-        });
-      }
-      
-      if (candidates.length === 0) {
-        // Try: just city
-        candidates = this.filterCandidates({ 
-          city: cleanPreferences.city 
-        });
-      }
-      
-      if (candidates.length === 0) {
-        // Fall back to all customers
-        candidates = this.customers;
-      }
-      
-      relaxedFilters = true;
+    if (preferences.city) {
+      internalPrefs.city = preferences.city;
+    }
+    if (preferences.gender === 'Male') {
+      internalPrefs.gender_num = 1;
+    } else if (preferences.gender === 'Female') {
+      internalPrefs.gender_num = 0;
     }
 
-    const nearest = this.pickNearest(candidates);
-    if (!nearest) {
-      throw new Error('No candidate found');
+    // Age band to age_mid
+    const ageMap: { [key: string]: number } = {
+      '18-25 years': 21.5,
+      '26-30 years': 28.0,
+      '31-35 years': 33.0,
+      '36-40 years': 38.0,
+      'More than 40 years': 45.0
+    };
+    if (preferences.age_band) {
+      internalPrefs.age_mid = ageMap[preferences.age_band] || 28.0;
+      internalPrefs.age_band = preferences.age_band;
     }
 
-    // Apply preferences to the base profile
-    const twinRow = { ...nearest };
-    if (cleanPreferences.city) twinRow.city = cleanPreferences.city;
-    if (cleanPreferences.age_band) twinRow.age_band = cleanPreferences.age_band;
-    if (cleanPreferences.gender) twinRow.gender = cleanPreferences.gender;
-    if (cleanPreferences.income_band) twinRow.income_band = cleanPreferences.income_band;
+    // Income band to income_mid
+    const incomeMap: { [key: string]: number } = {
+      'Less than INR 3,00,000': 150000.0,
+      'INR 3,00,001 to 5,00,000': 400000.0,
+      'INR 5,00,001 to 10,00,000': 750000.0,
+      'INR 10,00,001 to 15,00,000': 1250000.0,
+      'INR 15,00,001 to 20,00,000': 1750000.0
+    };
+    if (preferences.income_band) {
+      internalPrefs.income_mid = incomeMap[preferences.income_band] || 750000.0;
+      internalPrefs.income_band = preferences.income_band;
+    }
 
-    const profileText = this.buildProfileText(twinRow);
-    const profileDict = this.buildProfileDict(twinRow);
+    // Create synthetic twin
+    const syntheticProfile = this.createSyntheticTwin(internalPrefs, 10);
+
+    // Build display profile
+    const displayProfile = PersonaBuilder.buildDisplayProfile(syntheticProfile);
+
+    // Build persona description
+    const personaDescription = PersonaBuilder.buildPersonaDescription(displayProfile, syntheticProfile);
+
+    // Build chat system prompt
+    const chatSystemPrompt = PersonaBuilder.buildChatSystemPrompt(displayProfile, syntheticProfile);
 
     return {
-      twin_row: twinRow,
-      relaxed_filters: relaxedFilters,
-      preferences: cleanPreferences,
-      profile_text: profileText,
-      profile_dict: profileDict,
-    };
-  }
-
-  buildProfileText(row: CustomerRow): string {
-    const city = row.city || 'Unknown city';
-    const ageBand = row.age_band || 'Unknown age';
-    const incomeBand = row.income_band || 'Unknown income';
-    const gender = row.gender || 'Unknown gender';
-    const occupation = row.occupation || 'Unknown occupation';
-
-    const totalSpend = row.total_grocery_spend_num;
-    const onlineSpend = row.online_grocery_spend_num;
-    const onlineShare = totalSpend && onlineSpend && totalSpend > 0
-      ? `${Math.round((onlineSpend / totalSpend) * 100)}%`
-      : 'N/A';
-
-    const planningStyleIndex = row.planning_style_index;
-    const planningDescMap: { [key: number]: string } = {
-      0: 'never plans groceries',
-      1: 'used to plan but now buys more unplanned, frequent orders due to instant delivery',
-      2: 'always plans grocery purchases',
-      3: 'never used to plan but started planning after e-grocery apps',
-    };
-    const planningDesc = planningDescMap[planningStyleIndex] || 'has an unknown planning style';
-
-    const tenure = row.online_tenure_years;
-    const tenureDesc = tenure !== undefined && !isNaN(tenure)
-      ? `has been ordering groceries online for about ${tenure.toFixed(1)} years`
-      : 'has an unknown history with online groceries';
-
-    // Find favorite app
-    let favoriteApp = null;
-    const freqCols = Object.keys(row).filter(k => k.startsWith('frequency_app_') && k.endsWith('_num'));
-    if (freqCols.length > 0) {
-      const freqVals = freqCols
-        .map(col => ({ col, val: row[col] }))
-        .filter(item => typeof item.val === 'number' && !isNaN(item.val));
-      if (freqVals.length > 0) {
-        const best = freqVals.reduce((max, item) => item.val > max.val ? item : max);
-        favoriteApp = best.col.replace('frequency_app_', '').replace('_num', '');
+      success: true,
+      full_profile: syntheticProfile,
+      display_profile: displayProfile,
+      persona_description: personaDescription,
+      chat_system_prompt: chatSystemPrompt,
+      metadata: {
+        based_on_customers: syntheticProfile._based_on_customers,
+        weights: syntheticProfile._weights,
+        relaxed_filters: syntheticProfile._relaxed_filters
       }
-    }
-
-    // Determine channel preferences
-    const channelBits: string[] = [];
-    if (row.pref_channel_online_instant === 1) {
-      channelBits.push('instant online delivery apps');
-    }
-    if (row.pref_channel_online_slotted === 1) {
-      channelBits.push('slotted online delivery');
-    }
-    if (row.pref_channel_offline_organized === 1) {
-      channelBits.push('organized offline supermarkets');
-    }
-    if (row.pref_channel_offline_unorganized === 1) {
-      channelBits.push('local kirana stores');
-    }
-    const channelDesc = channelBits.length > 0
-      ? channelBits.join(', ')
-      : 'no clear stated channel preference';
-
-    const name = this.generateName(row);
-    const lines: string[] = [];
-    lines.push(
-      `I'm ${name}, a ${gender.toLowerCase()} living in ${city}, age ${ageBand}, with household income ${incomeBand}. I work as a ${occupation}.`
-    );
-    lines.push(`I ${planningDesc} and ${tenureDesc}.`);
-    
-    if (totalSpend !== undefined && !isNaN(totalSpend)) {
-      lines.push(`I spend roughly INR ${Math.round(totalSpend).toLocaleString('en-IN')} per month on groceries in total.`);
-    }
-    
-    if (onlineSpend !== undefined && !isNaN(onlineSpend)) {
-      lines.push(
-        `Of that, about INR ${Math.round(onlineSpend).toLocaleString('en-IN')} is via online channels (online share: ${onlineShare}).`
-      );
-    }
-    
-    lines.push(`In terms of shopping channels, I prefer ${channelDesc}.`);
-    
-    if (favoriteApp) {
-      lines.push(`My most frequently used app is ${favoriteApp}.`);
-    } else {
-      lines.push('My most frequently used app varies depending on deals and availability.');
-    }
-
-    return lines.join(' ');
-  }
-
-  generateName(row: CustomerRow): string {
-    const femaleNames = ['Priya', 'Anjali', 'Neha', 'Sunita', 'Divya', 'Asha', 'Isha', 'Kavya', 'Ritika', 'Meera'];
-    const maleNames = ['Arjun', 'Rohan', 'Vikram', 'Aditya', 'Rajesh', 'Sanjay', 'Nikhil', 'Amit', 'Karan', 'Deepak'];
-    const surnames = ['Sharma', 'Patel', 'Gupta', 'Singh', 'Verma', 'Kumar', 'Reddy', 'Iyer', 'Nair', 'Das'];
-    
-    const isFemale = row.gender === 'Female';
-    const names = isFemale ? femaleNames : maleNames;
-    
-    // Use customer_id hash to ensure consistent names
-    const hash = row.customer_id.charCodeAt(1) + row.customer_id.charCodeAt(row.customer_id.length - 1);
-    const firstName = names[hash % names.length];
-    const lastName = surnames[(hash * 7) % surnames.length];
-    
-    return `${firstName} ${lastName}`;
-  }
-
-  buildProfileDict(row: CustomerRow): any {
-    // Find favorite app
-    let favoriteApp = null;
-    const freqCols = Object.keys(row).filter(k => k.startsWith('frequency_app_') && k.endsWith('_num'));
-    if (freqCols.length > 0) {
-      const freqVals = freqCols
-        .map(col => ({ col, val: row[col] }))
-        .filter(item => typeof item.val === 'number' && !isNaN(item.val));
-      if (freqVals.length > 0) {
-        const best = freqVals.reduce((max, item) => item.val > max.val ? item : max);
-        favoriteApp = best.col.replace('frequency_app_', '').replace('_num', '');
-      }
-    }
-
-    // Build the profile dict with all app frequency fields
-    const profileDict: any = {
-      name: this.generateName(row),
-      city: row.city,
-      age_band: row.age_band,
-      income_band: row.income_band,
-      gender: row.gender,
-      occupation: row.occupation,
-      online_tenure_years: row.online_tenure_years,
-      planning_style_index: row.planning_style_index,
-      total_grocery_spend_num: row.total_grocery_spend_num,
-      online_grocery_spend_num: row.online_grocery_spend_num,
-      favorite_app: favoriteApp || undefined,
     };
-
-    // Add all app frequency fields
-    const appFreqFields = [
-      'frequency_app_zepto_num',
-      'frequency_app_swiggy_num',
-      'frequency_app_bigbasket_num',
-      'frequency_app_jiomart_num',
-      'frequency_app_blinkit_num',
-      'frequency_app_dunzo_num',
-      'frequency_app_flipkart_grocery_num',
-      'frequency_app_amazon_fresh_num',
-      'frequency_app_bbnow_num',
-      'frequency_app_bbdaily_num',
-      'frequency_app_country_delight_num',
-      'frequency_app_milkbasket_num',
-    ];
-
-    for (const field of appFreqFields) {
-      if (field in row) {
-        const val = row[field];
-        // Convert empty strings to 0, and ensure it's a number
-        if (typeof val === 'number' && !isNaN(val)) {
-          profileDict[field] = val;
-        } else if (val === '' || val === undefined || isNaN(Number(val))) {
-          profileDict[field] = 0;
-        } else {
-          profileDict[field] = Number(val);
-        }
-      } else {
-        profileDict[field] = 0;
-      }
-    }
-
-    return profileDict;
   }
 }
 
 // Initialize the engine
-// Resolve CSV path - works in both development and production
-function resolveCsvPath(): string {
-  const possiblePaths = [
-    // Development: relative to server directory
-    path.join(__dirname, 'data', 'customers.csv'),
-    // Production: relative to workspace root
-    path.join(process.cwd(), 'server', 'data', 'customers.csv'),
-    // Production: relative to dist
-    path.join(process.cwd(), 'dist', 'server', 'data', 'customers.csv'),
-  ];
-  
-  for (const csvPath of possiblePaths) {
-    try {
-      if (fs.existsSync(csvPath)) {
-        console.log(`Using CSV file at: ${csvPath}`);
-        return csvPath;
-      }
-    } catch (e) {
-      // Continue to next path
-    }
-  }
-  
-  throw new Error(`Could not find customers.csv at any of these locations:\n${possiblePaths.join('\n')}`);
+let csvPath = path.join(__dirname, 'data', 'customers.csv');
+if (!fs.existsSync(csvPath)) {
+  csvPath = path.join(process.cwd(), 'server', 'data', 'customers.csv');
+}
+if (!fs.existsSync(csvPath)) {
+  csvPath = path.join(process.cwd(), 'dist', 'server', 'data', 'customers.csv');
+}
+if (!fs.existsSync(csvPath)) {
+  console.error(`CSV file not found at any of the expected locations. Looked for: ${csvPath}`);
+  process.exit(1);
 }
 
-const csvPath = resolveCsvPath();
+console.log(`Using CSV file at: ${csvPath}`);
 export const twinEngine = new TwinEngine(csvPath);

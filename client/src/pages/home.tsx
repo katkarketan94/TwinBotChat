@@ -63,6 +63,7 @@ export default function Home() {
         context: {
           has_profile: !!currentProfile,
           profile_text: currentProfile?.profile_text,
+          chat_system_prompt: (currentProfile as any)?.chat_system_prompt,
         },
       });
       return response.message;

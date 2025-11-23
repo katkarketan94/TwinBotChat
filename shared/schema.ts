@@ -46,6 +46,7 @@ export const twinResponseSchema = z.object({
   profile_text: z.string(),
   profile_dict: customerProfileSchema,
   relaxed_filters: z.boolean(),
+  chat_system_prompt: z.string().optional(),
 });
 
 export type TwinResponse = z.infer<typeof twinResponseSchema>;
@@ -76,6 +77,7 @@ export const chatRequestSchema = z.object({
   context: z.object({
     has_profile: z.boolean(),
     profile_text: z.string().optional(),
+    chat_system_prompt: z.string().optional(),
   }).optional(),
 });
 

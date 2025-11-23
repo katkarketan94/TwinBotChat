@@ -1,0 +1,139 @@
+Question,Column_Name,Original_Value,Encoded_Value,Data_Type,Notes
+Q3,city_tier,metro,1,Numeric,City classification
+Q3,city_tier,tier 1,2,Numeric,
+Q3,city_tier,tier 2,3,Numeric,
+Q3,city_tier,tier 3,4,Numeric,
+Q3,delivery_type_priority1_code,quick,1,Numeric,Delivery preference ranking
+Q3,delivery_type_priority1_code,scheduled,2,Numeric,
+Q3,delivery_type_priority1_code,subscription,3,Numeric,
+Q4,online_tenure_years,< 1 year,0.5,Numeric,Years of online shopping
+Q4,online_tenure_years,~ 1 year,1.0,Numeric,
+Q4,online_tenure_years,~2 years,2.0,Numeric,
+Q4,online_tenure_years,~3 years,3.0,Numeric,
+Q4,online_tenure_years,~4 years,4.0,Numeric,
+Q4,online_tenure_years,~5 or more years,5.0,Numeric,
+Q5,preferred2yrs_*,Non-empty,1,Binary,12 app columns - multi-select
+Q5,preferred2yrs_*,Empty,0,Binary,
+Q6,planning_style_index,i never plan my groceries,0,Numeric,Planning behavior scale
+Q6,planning_style_index,shifted towards unplanned purchases,1,Numeric,
+Q6,planning_style_index,i always plan my grocery purchases,2,Numeric,
+Q6,planning_style_index,started planning via e-grocery apps,3,Numeric,
+Q7,planned_monthly_freq_num,once a month,1,Numeric,Orders per month
+Q7,planned_monthly_freq_num,twice a month,2,Numeric,
+Q7,planned_monthly_freq_num,3 times a month,3,Numeric,
+Q7,planned_monthly_freq_num,4 times a month,4,Numeric,
+Q7,planned_monthly_freq_num,5 times a month,5,Numeric,
+Q7,planned_monthly_freq_num,6 times a month,6,Numeric,
+Q7,planned_monthly_freq_num,more than 6 times a month,7,Numeric,
+Q8,pref_channel_*,Non-empty,1,Binary,4 channel columns - multi-select
+Q8,pref_channel_*,Empty,0,Binary,
+Q9,reason_online_*,Non-empty,1,Binary,7 reason columns - multi-select
+Q9,reason_online_*,Empty,0,Binary,
+Q10,app_awareness_usage_*_code,not aware,0,Numeric,12 app columns - awareness status
+Q10,app_awareness_usage_*_code,aware but not using,1,Numeric,
+Q10,app_awareness_usage_*_code,currently using,2,Numeric,
+Q10,app_awareness_usage_*_code,tried but not using,3,Numeric,
+Q11,preferred_app_*,Blank,0,Numeric,12 app columns - preference ranking
+Q11,preferred_app_*,Most preferred,1,Numeric,
+Q11,preferred_app_*,Second most preferred,2,Numeric,
+Q11,preferred_app_*,Third most preferred,3,Numeric,
+Q12,membership_flag,Yes,1,Binary,Paid membership status
+Q12,membership_flag,No,0,Binary,
+Q13-24,tenure_*,Less than 3 months,0.25,Numeric,12 app columns - years of usage
+Q13-24,tenure_*,3-6 months,0.5,Numeric,
+Q13-24,tenure_*,7-11 months,0.9,Numeric,
+Q13-24,tenure_*,1-2 years,1.5,Numeric,
+Q13-24,tenure_*,More than 2 years,2.5,Numeric,
+Q25,app_selection_*,Non-empty,1,Binary,12 criteria columns - multi-select
+Q25,app_selection_*,Empty,0,Binary,
+Q26,primary_purchase_*,Non-empty,1,Binary,3 pattern columns - multi-select
+Q26,primary_purchase_*,Empty,0,Binary,
+Q27,app_for_monthly_*,Non-empty,1,Binary,13 app columns - multi-select
+Q27,app_for_monthly_*,Empty,0,Binary,
+Q28,app_for_weekly_*,Non-empty,1,Binary,13 app columns - multi-select
+Q28,app_for_weekly_*,Empty,0,Binary,
+Q29,app_for_unplanned_*,Non-empty,1,Binary,13 app columns - multi-select
+Q29,app_for_unplanned_*,Empty,0,Binary,
+Q30,total_grocery_spend_num,Less than INR 100,50,Numeric,Monthly spend in ₹
+Q30,total_grocery_spend_num,INR 101 – 250,125.5,Numeric,
+Q30,total_grocery_spend_num,INR 251 - 500,375.5,Numeric,
+Q30,total_grocery_spend_num,INR 501 - 750,625.5,Numeric,
+Q30,total_grocery_spend_num,INR 751-1000,875.5,Numeric,
+Q30,total_grocery_spend_num,INR 1001-1500,1250.5,Numeric,
+Q30,total_grocery_spend_num,INR 1001-2000,1500.5,Numeric,
+Q30,total_grocery_spend_num,INR 1501-2000,1750.5,Numeric,
+Q30,total_grocery_spend_num,INR 2001-3000,2500.5,Numeric,
+Q30,total_grocery_spend_num,INR 3001-4000,3500.5,Numeric,
+Q30,total_grocery_spend_num,INR 4001-5000,4500.5,Numeric,
+Q30,total_grocery_spend_num,INR 5001-6000,5500.5,Numeric,
+Q30,total_grocery_spend_num,INR 6001-7000,6500.5,Numeric,
+Q30,total_grocery_spend_num,INR 7001-8000,7500.5,Numeric,
+Q30,total_grocery_spend_num,INR 8001-9000,8500.5,Numeric,
+Q30,total_grocery_spend_num,INR 9001-10000,9500.5,Numeric,
+Q30,total_grocery_spend_num,INR 10001-15000,12500.5,Numeric,
+Q30,total_grocery_spend_num,More than INR 15000,18000,Numeric,
+Q31,online_grocery_spend_num,Same as Q30,Same as Q30,Numeric,Same encoding as Q30
+Q32,spend_*_num,Same as Q30,Same as Q30,Numeric,12 app columns - same encoding as Q30
+Q33,frequency_app_*_num,Less than once a month,0.5,Numeric,12 app columns - orders per month
+Q33,frequency_app_*_num,Once a month,1,Numeric,
+Q33,frequency_app_*_num,Twice a month,2,Numeric,
+Q33,frequency_app_*_num,3-4 times a month,3.5,Numeric,
+Q33,frequency_app_*_num,Once a week,4,Numeric,
+Q33,frequency_app_*_num,2-3 times a week,10,Numeric,
+Q33,frequency_app_*_num,Once a day,30,Numeric,
+Q34,{channel}_{category},Non-empty text,1,Binary,112 columns (14 channels × 8 categories)
+Q34,{channel}_{category},Empty,0,Binary,
+Q35,non_grocery_willingness_*,Non-empty,1,Binary,5 category columns - multi-select
+Q35,non_grocery_willingness_*,Empty,0,Binary,
+Q36,price_comparison_habit_num,I do not compare prices,0,Numeric,Price comparison behavior
+Q36,price_comparison_habit_num,I seldom compare prices,1,Numeric,
+Q36,price_comparison_habit_num,I frequently compare prices,2,Numeric,
+Q36,price_comparison_habit_num,I always compare prices,3,Numeric,
+Q37,fee_hike_behavior_num,No stick to preferred apps,0,Numeric,Response to fee increases
+Q37,fee_hike_behavior_num,Yes for small purchases,1,Numeric,
+Q37,fee_hike_behavior_num,Yes for large purchases,2,Numeric,
+Q37,fee_hike_behavior_num,Shift to scheduled apps,3,Numeric,
+Q38,fee_switch_threshold_num,INR 5-10,7.5,Numeric,Switching threshold in ₹
+Q38,fee_switch_threshold_num,INR 10-15,12.5,Numeric,
+Q38,fee_switch_threshold_num,INR 15-20,17.5,Numeric,
+Q38,fee_switch_threshold_num,INR 20-30,25.0,Numeric,
+Q38,fee_switch_threshold_num,More than INR 30,35.0,Numeric,
+Q39-43,switch_reason_*,Non-empty,1,Binary,52 reason columns - multi-select
+Q39-43,switch_reason_*,Empty,0,Binary,
+Q44,delivery_time_threshold_min,Within 15 minutes,15,Numeric,Time expectation in minutes
+Q44,delivery_time_threshold_min,Within 30 minutes,30,Numeric,
+Q44,delivery_time_threshold_min,Within 1 hour,60,Numeric,
+Q44,delivery_time_threshold_min,More than 1 hour,90,Numeric,
+Q45,nps_preferred_*,0-10 scale,Numeric,Numeric,12 app columns - direct numeric
+Q46-57,*_num,Highly Dissatisfied,1,Numeric,Satisfaction ratings across apps
+Q46-57,*_num,Dissatisfied,2,Numeric,12 attributes × multiple apps
+Q46-57,*_num,Neutral,3,Numeric,
+Q46-57,*_num,Satisfied,4,Numeric,
+Q46-57,*_num,Highly Satisfied,5,Numeric,
+Q70-75,why_not_prefer_*,Non-empty,1,Binary,80 reason columns - multi-select
+Q70-75,why_stopped_*,Non-empty,1,Binary,
+Q70-75,why_never_tried_*,Non-empty,1,Binary,
+Q70-75,*,Empty,0,Binary,
+Q76-80,BB_*_num,Numeric value,Numeric,Numeric,5 BigBasket perception columns
+Q81,aware_bbnow_feature_num,Yes,1,Binary,Feature awareness
+Q81,aware_bbnow_feature_num,No,0,Binary,
+Q82,aware_tata_parent_num,Yes,1,Binary,Parent company awareness
+Q82,aware_tata_parent_num,No,0,Binary,
+Q83,satisfaction_integrated_model_num,Same as Q46-57,Same as Q46-57,Numeric,Satisfaction scale 1-5
+Q84,age_mid,18-25 years,21.5,Numeric,Age midpoint in years
+Q84,age_mid,26-30 years,28,Numeric,
+Q84,age_mid,31-35 years,33,Numeric,
+Q84,age_mid,36-40 years,38,Numeric,
+Q84,age_mid,More than 40 years,45,Numeric,
+Q85,income_mid,Less than INR 300000,150000,Numeric,Annual income midpoint in ₹
+Q85,income_mid,INR 300001 to 500000,400000,Numeric,
+Q85,income_mid,INR 500001 to 1000000,750000,Numeric,
+Q85,income_mid,INR 1000001 to 1500000,1250000,Numeric,
+Q85,income_mid,INR 1500001 to 2000000,1750000,Numeric,
+Q86,gender_num,Male,1,Binary,Gender
+Q86,gender_num,Female,0,Binary,
+Q87,occupation_num,Salaried,1,Numeric,Occupation type
+Q87,occupation_num,Self-employed,2,Numeric,
+Q87,occupation_num,Homemaker,3,Numeric,
+Q87,occupation_num,Student,4,Numeric,
+Q87,occupation_num,Other,5,Numeric,
