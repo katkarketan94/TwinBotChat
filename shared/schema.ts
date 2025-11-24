@@ -10,6 +10,7 @@ export const customerProfileSchema = z.object({
   occupation: z.string().optional(),
   online_tenure_years: z.number().optional(),
   planning_style_index: z.number().optional(),
+  planned_monthly_freq_num: z.number().optional(),
   total_grocery_spend_num: z.number().optional(),
   online_grocery_spend_num: z.number().optional(),
   favorite_app: z.string().optional(),
@@ -26,6 +27,8 @@ export const customerProfileSchema = z.object({
   frequency_app_bbdaily_num: z.number().optional(),
   frequency_app_country_delight_num: z.number().optional(),
   frequency_app_milkbasket_num: z.number().optional(),
+  qual_match_quality: z.string().optional(),
+  qual_respondents_count: z.number().optional(),
 }).passthrough();
 
 export type CustomerProfile = z.infer<typeof customerProfileSchema>;
@@ -41,6 +44,27 @@ export const twinPreferencesSchema = z.object({
 
 export type TwinPreferences = z.infer<typeof twinPreferencesSchema>;
 
+// Qualitative respondent match
+export const respondentMatchSchema = z.object({
+  age: z.number(),
+  gender: z.string(),
+  location: z.string(),
+  income_L: z.number(),
+  weight: z.number(),
+  distance: z.number().optional(),
+  key_insights: z.array(z.string()).optional(),
+});
+
+export type RespondentMatch = z.infer<typeof respondentMatchSchema>;
+
+// Twin qualitative result
+export const twinResultSchema = z.object({
+  top_matches: z.array(respondentMatchSchema),
+  match_quality: z.string(),
+});
+
+export type TwinResult = z.infer<typeof twinResultSchema>;
+
 // Twin Generation Response
 export const twinResponseSchema = z.object({
   success: z.boolean(),
@@ -48,6 +72,7 @@ export const twinResponseSchema = z.object({
   profile_dict: customerProfileSchema,
   relaxed_filters: z.boolean(),
   chat_system_prompt: z.string().optional(),
+  qualitative_match: twinResultSchema.optional(),
 });
 
 export type TwinResponse = z.infer<typeof twinResponseSchema>;

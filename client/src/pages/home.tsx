@@ -546,6 +546,75 @@ export default function Home() {
                 </div>
               </Card>
 
+              {/* Shopping Behavior Card */}
+              <Card className="p-6">
+                <h3 className="text-lg font-semibold mb-4">Shopping Behavior</h3>
+                <div className="space-y-4">
+                  {currentProfile.profile_dict.planning_style_index !== undefined && (
+                    <div>
+                      <p className="text-sm text-muted-foreground">Planning</p>
+                      <p className="font-medium" data-testid="text-planning">
+                        {currentProfile.profile_dict.planning_style_index < 2 ? 'Ad-hoc shopper' : 'Planned shopper'}
+                      </p>
+                    </div>
+                  )}
+                  {currentProfile.profile_dict.planned_monthly_freq_num !== undefined && (
+                    <div>
+                      <p className="text-sm text-muted-foreground">Frequency</p>
+                      <p className="font-medium" data-testid="text-frequency">
+                        {currentProfile.profile_dict.planned_monthly_freq_num.toFixed(1)}x per month
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </Card>
+
+              {/* Qualitative Voice Card */}
+              {currentProfile.qualitative_match && currentProfile.qualitative_match.top_matches.length > 0 && (
+                <Card className="p-6">
+                  <div className="mb-4">
+                    <h3 className="text-lg font-semibold mb-1">Qualitative Voice</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Based on {currentProfile.qualitative_match.top_matches.length} real customer respondents ({currentProfile.qualitative_match.match_quality} match)
+                    </p>
+                  </div>
+                  <div className="space-y-4">
+                    {currentProfile.qualitative_match.top_matches.map((respondent: any, index: number) => (
+                      <div
+                        key={index}
+                        className="p-4 rounded-lg border border-border bg-muted/30"
+                        data-testid={`respondent-${index + 1}`}
+                      >
+                        <div className="flex items-start justify-between mb-3">
+                          <div>
+                            <p className="font-semibold text-sm">Respondent {index + 1}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {respondent.age}yo {respondent.gender} • {respondent.location} • ₹{respondent.income_L}L income
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold text-sm">{(respondent.weight * 100).toFixed(0)}%</p>
+                            <p className="text-xs text-muted-foreground">weight</p>
+                          </div>
+                        </div>
+                        {respondent.distance !== undefined && (
+                          <p className="text-xs text-muted-foreground mb-2">Distance: {respondent.distance.toFixed(3)}</p>
+                        )}
+                        {respondent.key_insights && respondent.key_insights.length > 0 && (
+                          <div className="space-y-1">
+                            {respondent.key_insights.map((insight: string, insightIdx: number) => (
+                              <p key={insightIdx} className="text-sm text-foreground">
+                                • {insight}
+                              </p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
               {/* Spending Chart */}
               {currentProfile.profile_dict.total_grocery_spend_num !== undefined &&
                 currentProfile.profile_dict.online_grocery_spend_num !== undefined && (
