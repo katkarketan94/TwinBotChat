@@ -123,20 +123,24 @@ export default function Home() {
 
   // Debug mode: extract field names from questions like "What is your planning_style_index?"
   const extractFieldFromQuestion = (question: string): string | null => {
-    const fieldMatch = question.match(/\b([a-z_]+(?:_[a-z0-9]+)*)\b/gi);
+    // Match field names: can have letters, numbers, underscores, and maintain their case in the question
+    const fieldMatch = question.match(/\b([a-zA-Z0-9_]+(?:_[a-zA-Z0-9]+)*)\b/g);
     if (!fieldMatch) return null;
     
     // Check against known profile fields
     const knownFields = currentProfile?.profile_dict ? Object.keys(currentProfile.profile_dict) : [];
+    console.log('[DEBUG] Extracted words from question:', fieldMatch);
+    console.log('[DEBUG] Known fields available:', knownFields.length);
+    
     for (const field of fieldMatch) {
       const lowerField = field.toLowerCase();
       const found = knownFields.find(f => f.toLowerCase() === lowerField);
       if (found) {
-        console.log('[DEBUG] Found field:', found);
+        console.log('[DEBUG] Matched field:', field, '→', found);
         return found; // Return exact key with correct casing
       }
     }
-    console.log('[DEBUG] No field found. Question words:', fieldMatch, 'Known fields:', knownFields.slice(0, 10));
+    console.log('[DEBUG] No field matched. Checked:', fieldMatch.slice(0, 5));
     return null;
   };
 

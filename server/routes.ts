@@ -33,6 +33,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const syntheticProfile = result.full_profile;
       const displayProfile = result.display_profile;
 
+      // Helper function to convert fee_switch_threshold_num to INR range
+      const convertFeeThresholdToRange = (threshold: number): string => {
+        if (threshold >= 25) return 'INR 25-30';
+        if (threshold >= 20) return 'INR 20-25';
+        if (threshold >= 15) return 'INR 15-20';
+        if (threshold >= 10) return 'INR 10-15';
+        return 'INR 5-10';
+      };
+
       // Build profile_dict for frontend compatibility
       // Include demographics, key behavioral fields, and ALL numeric features from synthetic profile
       const profile_dict: any = {
@@ -49,6 +58,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (typeof value === 'number' && !isNaN(value)) {
           profile_dict[key] = value;
         }
+      }
+
+      // Add formatted delivery fee threshold for easier debugging
+      if (syntheticProfile.fee_switch_threshold_num !== undefined) {
+        profile_dict['fee_switch_threshold_inr_range'] = convertFeeThresholdToRange(syntheticProfile.fee_switch_threshold_num);
       }
 
       res.json({
