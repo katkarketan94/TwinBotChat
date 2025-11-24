@@ -4,7 +4,8 @@ import { twinEngine } from "./twin-engine";
 import { chatWithAI } from "./openai-client";
 import { 
   twinPreferencesSchema, 
-  chatRequestSchema 
+  chatRequestSchema,
+  generatePersonaRequestSchema
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -84,6 +85,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error('Error generating twin:', error);
       res.status(500).json({ error: error.message || 'Failed to generate customer twin' });
+    }
+  });
+
+  // Generate Persona (External API endpoint)
+  app.post('/api/generate-persona', (req, res) => {
+    try {
+      const request = generatePersonaRequestSchema.parse(req.body);
+      const demographics = request.demographics;
+      
+      // Check if at least one demographic is provided
+      if (!demographics.city && !demographics.age_band && !demographics.gender && !demographics.income_band && !demographics.occupation) {
+        return res.status(400).json({ error: 'Please provide at least one demographic filter' });
+      }
+
+      const result = twinEngine.generatePersona(demographics);
+      const displayProfile = result.display_profile;
+      const personaName = twinEngine.generateRealisticName(displayProfile.demographics.gender);
+      const personaBio = result.persona_description.substring(0, 500); // First 500 chars as bio
+      
+      // Generate unique persona ID
+      const personaId = `persona-${Date.now()}-${Math.random().toString(36).substring(7)}`;
+
+      res.json({
+        persona: {
+          id: personaId,
+          name: personaName,
+          bio: personaBio,
+          demographics: {
+            city: displayProfile.demographics.city,
+            age_band: displayProfile.demographics.age_band,
+            gender: displayProfile.demographics.gender,
+            income_band: displayProfile.demographics.income_band,
+            occupation: displayProfile.demographics.occupation,
+          },
+          chat_endpoint: `/chat/${personaId}`,
+        },
+      });
+    } catch (error: any) {
+      console.error('Error generating persona:', error);
+      res.status(500).json({ error: error.message || 'Failed to generate persona' });
     }
   });
 

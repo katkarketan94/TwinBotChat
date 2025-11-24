@@ -44,6 +44,42 @@ export const twinPreferencesSchema = z.object({
 
 export type TwinPreferences = z.infer<typeof twinPreferencesSchema>;
 
+// Behavioral Filters (for future use / external API)
+export const behavioralFiltersSchema = z.object({
+  zepto_user: z.boolean().optional(),
+  churned: z.boolean().optional(),
+  churn_reason: z.string().optional(),
+}).passthrough();
+
+export type BehavioralFilters = z.infer<typeof behavioralFiltersSchema>;
+
+// Generate Persona Request (External API format)
+export const generatePersonaRequestSchema = z.object({
+  demographics: twinPreferencesSchema,
+  behavioral_filters: behavioralFiltersSchema.optional(),
+});
+
+export type GeneratePersonaRequest = z.infer<typeof generatePersonaRequestSchema>;
+
+// Generate Persona Response
+export const generatePersonaResponseSchema = z.object({
+  persona: z.object({
+    id: z.string(),
+    name: z.string(),
+    bio: z.string(),
+    demographics: z.object({
+      city: z.string(),
+      age_band: z.string(),
+      gender: z.string(),
+      income_band: z.string(),
+      occupation: z.string().optional(),
+    }),
+    chat_endpoint: z.string(),
+  }),
+});
+
+export type GeneratePersonaResponse = z.infer<typeof generatePersonaResponseSchema>;
+
 // Qualitative respondent match
 export const respondentMatchSchema = z.object({
   age: z.number(),

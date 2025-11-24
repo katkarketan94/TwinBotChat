@@ -73,13 +73,50 @@ Preferred communication style: Simple, everyday language.
 **API Routes:**
 
 - `GET /api/options` - Returns demographic filter options
-- `POST /api/generate-twin` - Generates unified persona with both quant and qual data
+- `POST /api/generate-twin` - Generates unified persona with both quant and qual data (Internal use)
   - Input: Demographics (city, age_band, gender, income_band, occupation)
   - Output: 
     - `profile_text`: Quantitative profile description
     - `profile_dict`: All numeric features (468) + qualitative metadata (for debug mode)
     - `chat_system_prompt`: Combined quant+qual system prompt for AI
     - `qualitative_match`: Matched respondents with insights and weights
+- `POST /api/generate-persona` - **External API endpoint for persona generation**
+  - Input: 
+    ```json
+    {
+      "demographics": {
+        "city": "Mumbai",
+        "gender": "Male",
+        "age_band": "26-30 years",
+        "income_band": "INR 10,00,001 to 15,00,000",
+        "occupation": "Salaried"
+      },
+      "behavioral_filters": {
+        "zepto_user": true,
+        "churned": true,
+        "churn_reason": "pricing"
+      }
+    }
+    ```
+  - Output:
+    ```json
+    {
+      "persona": {
+        "id": "persona-1763979365378-g5npao",
+        "name": "Parth Bose",
+        "bio": "Full persona description (first 500 characters)",
+        "demographics": {
+          "city": "Mumbai",
+          "age_band": "26-30 years",
+          "gender": "Male",
+          "income_band": "INR 10,00,001 to 15,00,000",
+          "occupation": "Salaried"
+        },
+        "chat_endpoint": "/chat/persona-1763979365378-g5npao"
+      }
+    }
+    ```
+  - Notes: `behavioral_filters` are optional and can be stored for future filtering use
 - `POST /api/chat` - Processes user messages with AI assistant
 
 **System Prompt Generation:**
@@ -186,6 +223,12 @@ The unified system prompt includes:
    - Debug mode still works with all existing numeric fields
    - New qualitative metadata fields also queryable
    - No breaking changes to existing debug functionality
+
+6. **External API Endpoint: POST /api/generate-persona**
+   - New standardized REST API for external integration
+   - Accepts demographics and optional behavioral_filters
+   - Returns persona with unique ID, name, bio, demographics, and chat_endpoint
+   - Supports integration with external systems for persona generation
 
 ## Technical Implementation Details
 
