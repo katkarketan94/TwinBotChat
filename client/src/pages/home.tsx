@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Bot, Send, Sparkles, User, RefreshCw, MessageCircle, Users, Bug } from "lucide-react";
+import { Bot, Send, Sparkles, User, RefreshCw, MessageCircle, Users, Bug, MessageSquare } from "lucide-react";
 import { SpendingChart } from "@/components/charts/spending-chart";
 import type { DemographicOptions, TwinResponse, ChatMessage, TwinPreferences } from "@shared/schema";
 
@@ -572,45 +572,64 @@ export default function Home() {
               {/* Qualitative Voice Card */}
               {currentProfile.qualitative_match && currentProfile.qualitative_match.top_matches.length > 0 && (
                 <Card className="p-6">
-                  <div className="mb-4">
-                    <h3 className="text-lg font-semibold mb-1">Qualitative Voice</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Based on {currentProfile.qualitative_match.top_matches.length} real customer respondents ({currentProfile.qualitative_match.match_quality} match)
-                    </p>
+                  <div className="flex items-center gap-2 mb-6">
+                    <MessageSquare className="w-5 h-5 text-primary" />
+                    <h3 className="text-lg font-semibold">Qualitative Voice</h3>
+                    <span className="text-sm text-muted-foreground">({currentProfile.qualitative_match.top_matches.length} real respondents)</span>
                   </div>
+                  
                   <div className="space-y-4">
-                    {currentProfile.qualitative_match.top_matches.map((respondent: any, index: number) => (
-                      <div
-                        key={index}
-                        className="p-4 rounded-lg border border-border bg-muted/30"
-                        data-testid={`respondent-${index + 1}`}
-                      >
-                        <div className="flex items-start justify-between mb-3">
-                          <div>
-                            <p className="font-semibold text-sm">Respondent {index + 1}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {respondent.age}yo {respondent.gender} • {respondent.location} • ₹{respondent.income_L}L income
+                    {currentProfile.qualitative_match.top_matches.map((respondent: any, index: number) => {
+                      // Determine weight badge color based on percentage
+                      const weightPercent = (respondent.weight * 100).toFixed(0);
+                      const weightNum = parseInt(weightPercent);
+                      let weightColor = 'bg-blue-100 text-blue-700';
+                      if (weightNum >= 40) {
+                        weightColor = 'bg-purple-100 text-purple-700';
+                      } else if (weightNum >= 30) {
+                        weightColor = 'bg-indigo-100 text-indigo-700';
+                      }
+                      
+                      return (
+                        <div
+                          key={index}
+                          className="p-4 rounded-lg border border-border bg-background hover-elevate transition-all"
+                          data-testid={`respondent-${index + 1}`}
+                        >
+                          {/* Header with title and weight badge */}
+                          <div className="flex items-start justify-between mb-2">
+                            <h4 className="font-semibold text-sm">Respondent {index + 1}</h4>
+                            <Badge className={`${weightColor} text-xs font-semibold`}>
+                              {weightPercent}% weight
+                            </Badge>
+                          </div>
+                          
+                          {/* Demographics line */}
+                          <p className="text-xs text-muted-foreground mb-2">
+                            {respondent.age}yo {respondent.gender} • {respondent.location} • ₹{respondent.income_L}L income
+                          </p>
+                          
+                          {/* Distance metric */}
+                          {respondent.distance !== undefined && (
+                            <p className="text-xs text-muted-foreground mb-3">
+                              Distance: {respondent.distance.toFixed(3)}
                             </p>
-                          </div>
-                          <div className="text-right">
-                            <p className="font-semibold text-sm">{(respondent.weight * 100).toFixed(0)}%</p>
-                            <p className="text-xs text-muted-foreground">weight</p>
-                          </div>
+                          )}
+                          
+                          {/* Key insights with bullet points */}
+                          {respondent.key_insights && respondent.key_insights.length > 0 && (
+                            <div className="space-y-1">
+                              {respondent.key_insights.map((insight: string, insightIdx: number) => (
+                                <p key={insightIdx} className="text-sm text-foreground flex items-start gap-2">
+                                  <span className="text-primary mt-1 flex-shrink-0">•</span>
+                                  <span>{insight}</span>
+                                </p>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                        {respondent.distance !== undefined && (
-                          <p className="text-xs text-muted-foreground mb-2">Distance: {respondent.distance.toFixed(3)}</p>
-                        )}
-                        {respondent.key_insights && respondent.key_insights.length > 0 && (
-                          <div className="space-y-1">
-                            {respondent.key_insights.map((insight: string, insightIdx: number) => (
-                              <p key={insightIdx} className="text-sm text-foreground">
-                                • {insight}
-                              </p>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </Card>
               )}

@@ -7,6 +7,7 @@
 
 import XLSX from 'xlsx';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -75,25 +76,38 @@ export class QualTwinEngine {
       let validPath = excelPath;
       
       if (!validPath) {
-        const possiblePaths = [
-          path.join(__dirname, '..', '..', 'attached_assets', 'VOC 1105 - E-groceries VoC research - Transcripts_1763971029913.xlsx'),
-          path.join(process.cwd(), 'attached_assets', 'VOC 1105 - E-groceries VoC research - Transcripts_1763971029913.xlsx'),
-          path.join(__dirname, 'data', 'VOC_transcripts.xlsx'),
-        ];
+        // First try attached_assets directory with dynamic file discovery
+        const attachedAssetsPath = path.join(process.cwd(), 'attached_assets');
+        if (fs.existsSync(attachedAssetsPath)) {
+          const files = fs.readdirSync(attachedAssetsPath);
+          const vocFile = files.find(f => f.includes('VOC') && f.endsWith('.xlsx'));
+          if (vocFile) {
+            validPath = path.join(attachedAssetsPath, vocFile);
+          }
+        }
         
-        for (const p of possiblePaths) {
-          try {
-            if (require('fs').existsSync(p)) {
-              validPath = p;
-              break;
+        // Fallback to other possible paths
+        if (!validPath) {
+          const possiblePaths = [
+            path.join(__dirname, '..', '..', 'attached_assets', 'VOC 1105 - E-groceries VoC research - Transcripts_1763971029913.xlsx'),
+            path.join(process.cwd(), 'attached_assets', 'VOC 1105 - E-groceries VoC research - Transcripts_1763971029913.xlsx'),
+            path.join(__dirname, 'data', 'VOC_transcripts.xlsx'),
+          ];
+          
+          for (const p of possiblePaths) {
+            try {
+              if (fs.existsSync(p)) {
+                validPath = p;
+                break;
+              }
+            } catch (e) {
+              // continue
             }
-          } catch (e) {
-            // continue
           }
         }
       }
 
-      if (validPath && require('fs').existsSync(validPath)) {
+      if (validPath && fs.existsSync(validPath)) {
         const workbook = XLSX.readFile(validPath);
         // Look for sheet with "VoC - transcripts" or similar name
         let sheetName = ' VoC - transcripts';
