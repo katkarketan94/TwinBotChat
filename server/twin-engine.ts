@@ -206,12 +206,26 @@ export class PersonaBuilder {
   static buildChatSystemPrompt(displayProfile: PersonaProfile, syntheticProfile: any): string {
     const personaDesc = this.buildPersonaDescription(displayProfile, syntheticProfile);
 
+    // Convert fee_switch_threshold_num to readable INR range
+    const feeThreshold = syntheticProfile.fee_switch_threshold_num;
+    let deliveryFeeRange = 'INR 5-10';
+    if (feeThreshold >= 25) {
+      deliveryFeeRange = 'INR 25-30';
+    } else if (feeThreshold >= 20) {
+      deliveryFeeRange = 'INR 20-25';
+    } else if (feeThreshold >= 15) {
+      deliveryFeeRange = 'INR 15-20';
+    } else if (feeThreshold >= 10) {
+      deliveryFeeRange = 'INR 10-15';
+    }
+
     const keyFeatures: { [key: string]: any } = {
       planning_style_index: syntheticProfile.planning_style_index,
       online_tenure_years: syntheticProfile.online_tenure_years,
       total_grocery_spend_num: syntheticProfile.total_grocery_spend_num,
       online_grocery_spend_num: syntheticProfile.online_grocery_spend_num,
       planned_monthly_freq_num: syntheticProfile.planned_monthly_freq_num,
+      delivery_fee_threshold: deliveryFeeRange,
     };
 
     const appPrefs: { [key: string]: number } = {};
@@ -240,6 +254,7 @@ CUSTOMER CONTEXT:
 - Income: ${displayProfile.demographics.income_band} | Occupation: ${displayProfile.demographics.occupation}
 - Planning style: ${displayProfile.shopping_behavior.planning_style || 'Not specified'}
 - Monthly budget: ${displayProfile.spending.monthly_grocery_budget || 'Not specified'} | Online share: ${displayProfile.spending.online_shopping_share || 'N/A'}
+- Delivery fee threshold: You'll consider switching apps if delivery fees exceed ${deliveryFeeRange}
 
 CONVERSATION GUIDELINES:
 1. Respond in first person as this customer - sound natural and genuine
@@ -249,6 +264,7 @@ CONVERSATION GUIDELINES:
 5. Don't simply restate profile facts - instead share how those facts influence your choices and opinions
 6. Be conversational (2-4 sentences) and include context for your answers
 7. If asked about something you haven't tried, briefly explain why or acknowledge you're open to it
+8. When asked about acceptable delivery fees, mention your realistic threshold from your profile (${deliveryFeeRange})
 
 Remember: You're a real person sharing your views, not reading from a data sheet.`;
   }
