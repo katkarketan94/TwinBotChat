@@ -130,10 +130,13 @@ export default function Home() {
     const knownFields = currentProfile?.profile_dict ? Object.keys(currentProfile.profile_dict) : [];
     for (const field of fieldMatch) {
       const lowerField = field.toLowerCase();
-      if (knownFields.some(f => f.toLowerCase() === lowerField)) {
-        return field.toLowerCase();
+      const found = knownFields.find(f => f.toLowerCase() === lowerField);
+      if (found) {
+        console.log('[DEBUG] Found field:', found);
+        return found; // Return exact key with correct casing
       }
     }
+    console.log('[DEBUG] No field found. Question words:', fieldMatch, 'Known fields:', knownFields.slice(0, 10));
     return null;
   };
 
@@ -167,7 +170,9 @@ export default function Home() {
 
     // Handle debug mode
     if (debugMode) {
+      console.log('[DEBUG MODE] Checking for field in:', inputMessage);
       const fieldName = extractFieldFromQuestion(inputMessage);
+      console.log('[DEBUG MODE] Extracted field:', fieldName);
       if (fieldName) {
         const debugResponse = getDebugResponse(fieldName);
         const assistantMessage: ChatMessage = {

@@ -274,10 +274,18 @@ export class TwinEngine {
       },
     });
 
-    // Identify numeric columns
-    this.numericColumns = Object.keys(this.customers[0] || {}).filter(col => {
+    // Identify numeric columns by checking multiple rows (some fields may be empty for first customer)
+    const allColumns = Object.keys(this.customers[0] || {});
+    this.numericColumns = allColumns.filter(col => {
       if (col === 'customer_id') return false;
-      return typeof this.customers[0][col] === 'number';
+      // Check first 50 customers to see if any value is numeric
+      for (let i = 0; i < Math.min(50, this.customers.length); i++) {
+        const val = this.customers[i][col];
+        if (typeof val === 'number' && !isNaN(val)) {
+          return true;
+        }
+      }
+      return false;
     });
 
     console.log(`Loaded ${this.customers.length} customers with ${this.numericColumns.length} numeric features`);
