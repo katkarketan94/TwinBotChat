@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Bot, Send, Sparkles, User, RefreshCw, MessageCircle, Users } from "lucide-react";
+import { Bot, Send, Sparkles, User, RefreshCw, MessageCircle, Users, Bug } from "lucide-react";
 import { SpendingChart } from "@/components/charts/spending-chart";
 import type { DemographicOptions, TwinResponse, ChatMessage, TwinPreferences } from "@shared/schema";
 
@@ -20,6 +20,7 @@ export default function Home() {
   const [isTyping, setIsTyping] = useState(false);
   const [mobileView, setMobileView] = useState<'chat' | 'profile'>('chat');
   const [isMobile, setIsMobile] = useState(false);
+  const [debugMode, setDebugMode] = useState(false);
 
   // Detect mobile on mount and window resize
   useEffect(() => {
@@ -120,6 +121,35 @@ export default function Home() {
     generateTwinMutation.mutate(preferences);
   };
 
+  // Debug mode: extract field names from questions like "What is your planning_style_index?"
+  const extractFieldFromQuestion = (question: string): string | null => {
+    const fieldMatch = question.match(/\b([a-z_]+(?:_[a-z0-9]+)*)\b/gi);
+    if (!fieldMatch) return null;
+    
+    // Check against known profile fields
+    const knownFields = currentProfile?.profile_dict ? Object.keys(currentProfile.profile_dict) : [];
+    for (const field of fieldMatch) {
+      const lowerField = field.toLowerCase();
+      if (knownFields.some(f => f.toLowerCase() === lowerField)) {
+        return field.toLowerCase();
+      }
+    }
+    return null;
+  };
+
+  const getDebugResponse = (fieldName: string): string => {
+    if (!currentProfile?.profile_dict) return "No profile data available";
+    
+    const key = Object.keys(currentProfile.profile_dict).find(
+      k => k.toLowerCase() === fieldName.toLowerCase()
+    );
+    
+    if (!key) return `Field "${fieldName}" not found in profile`;
+    
+    const value = (currentProfile.profile_dict as any)[key];
+    return `[DEBUG] ${key}: ${JSON.stringify(value)}`;
+  };
+
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputMessage.trim() || chatMutation.isPending) return;
@@ -132,6 +162,24 @@ export default function Home() {
     };
 
     setMessages(prev => [...prev, userMessage]);
+
+    // Handle debug mode
+    if (debugMode) {
+      const fieldName = extractFieldFromQuestion(inputMessage);
+      if (fieldName) {
+        const debugResponse = getDebugResponse(fieldName);
+        const assistantMessage: ChatMessage = {
+          id: Date.now().toString() + '-debug',
+          role: 'assistant',
+          content: debugResponse,
+          timestamp: Date.now(),
+        };
+        setMessages(prev => [...prev, assistantMessage]);
+        setInputMessage("");
+        return;
+      }
+    }
+
     chatMutation.mutate(inputMessage);
     setInputMessage("");
   };
@@ -187,19 +235,34 @@ export default function Home() {
               <Bot className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <h1 className="text-lg font-semibold">Customer Twin Chat</h1>
-              <p className="text-sm text-muted-foreground">AI-powered insights</p>
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-semibold">Customer Twin Chat</h1>
+                {debugMode && <Badge variant="secondary" className="text-xs">Debug Mode</Badge>}
+              </div>
+              <p className="text-sm text-muted-foreground">{debugMode ? 'Technical profile validation' : 'AI-powered insights'}</p>
             </div>
           </div>
           {currentProfile && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleReset}
-              data-testid="button-reset"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant={debugMode ? "default" : "outline"}
+                size="sm"
+                onClick={() => setDebugMode(!debugMode)}
+                className="gap-2"
+                data-testid="button-debug"
+              >
+                <Bug className="w-4 h-4" />
+                Debug
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleReset}
+                data-testid="button-reset"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </Button>
+            </div>
           )}
         </div>
 
