@@ -147,7 +147,9 @@ export default function Home() {
     if (!key) return `Field "${fieldName}" not found in profile`;
     
     const value = (currentProfile.profile_dict as any)[key];
-    return `[DEBUG] ${key}: ${JSON.stringify(value)}`;
+    // Format value: numbers as-is, strings without quotes, null as 'null'
+    const formattedValue = value === null ? 'null' : value === undefined ? 'undefined' : String(value);
+    return `[DEBUG] ${key}: ${formattedValue}`;
   };
 
   const handleSendMessage = (e: React.FormEvent) => {
