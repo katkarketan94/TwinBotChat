@@ -34,6 +34,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const displayProfile = result.display_profile;
 
       // Build profile_dict for frontend compatibility
+      // Include demographics, key behavioral fields, and ALL numeric features from synthetic profile
       const profile_dict: any = {
         name: twinEngine.generateRealisticName(displayProfile.demographics.gender),
         city: displayProfile.demographics.city,
@@ -41,30 +42,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         income_band: displayProfile.demographics.income_band,
         gender: displayProfile.demographics.gender,
         occupation: displayProfile.demographics.occupation,
-        online_tenure_years: syntheticProfile.online_tenure_years,
-        planning_style_index: syntheticProfile.planning_style_index,
-        total_grocery_spend_num: syntheticProfile.total_grocery_spend_num,
-        online_grocery_spend_num: syntheticProfile.online_grocery_spend_num,
       };
 
-      // Add app preference fields
-      const appFields = [
-        'preferred2yrs_Swiggy',
-        'preferred2yrs_Bigbasket',
-        'preferred2yrs_JioMart',
-        'preferred2yrs_Grofers',
-        'preferred2yrs_Dunzo',
-        'preferred2yrs_Flipkart_grocery',
-        'preferred2yrs_Amazon_Fresh',
-        'preferred2yrs_BBDaily',
-        'preferred2yrs_Country_Delight',
-        'preferred2yrs_Milkbasket',
-        'preferred2yrs_Zepto',
-        'preferred2yrs_Dmart'
-      ];
-
-      for (const field of appFields) {
-        profile_dict[field] = syntheticProfile[field] || 0;
+      // Add ALL numeric features from the synthetic profile (for debug mode)
+      for (const [key, value] of Object.entries(syntheticProfile)) {
+        if (typeof value === 'number' && !isNaN(value)) {
+          profile_dict[key] = value;
+        }
       }
 
       res.json({
