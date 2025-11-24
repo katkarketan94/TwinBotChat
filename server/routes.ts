@@ -32,6 +32,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const result = twinEngine.generatePersona(preferences);
       const syntheticProfile = result.full_profile;
       const displayProfile = result.display_profile;
+      const qualitativeMatch = result.qualitative_match;
 
       // Helper function to convert fee_switch_threshold_num to INR range
       const convertFeeThresholdToRange = (threshold: number): string => {
@@ -65,11 +66,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         profile_dict['fee_switch_threshold_inr_range'] = convertFeeThresholdToRange(syntheticProfile.fee_switch_threshold_num);
       }
 
+      // Add qualitative match data for frontend
+      profile_dict['qual_match_quality'] = qualitativeMatch.match_quality;
+      profile_dict['qual_respondents_count'] = qualitativeMatch.top_matches.length;
+      if (qualitativeMatch.top_matches.length > 0) {
+        profile_dict['qual_top_respondent'] = qualitativeMatch.top_matches[0];
+      }
+
       res.json({
         success: true,
         profile_text: result.persona_description,
         profile_dict: profile_dict,
         chat_system_prompt: result.chat_system_prompt,
+        qualitative_match: qualitativeMatch,
         relaxed_filters: result.metadata.relaxed_filters,
       });
     } catch (error: any) {

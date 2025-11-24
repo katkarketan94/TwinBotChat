@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { parse } from 'csv-parse/sync';
 import type { TwinPreferences } from '@shared/schema';
+import { QualTwinEngine, type TwinResult, type RespondentMatch } from './qual-twin';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -258,6 +259,7 @@ export class TwinEngine {
   private customers: CustomerRow[];
   private numericColumns: string[];
   private categoricalColumns = ['city'];
+  private qualEngine: QualTwinEngine;
 
   constructor(csvPath: string) {
     const csvContent = fs.readFileSync(csvPath, 'utf-8');
@@ -289,6 +291,9 @@ export class TwinEngine {
     });
 
     console.log(`Loaded ${this.customers.length} customers with ${this.numericColumns.length} numeric features`);
+    
+    // Initialize qualitative twin engine
+    this.qualEngine = new QualTwinEngine();
   }
 
   getOptions() {
@@ -482,8 +487,10 @@ export class TwinEngine {
       '36-40 years': 38.0,
       'More than 40 years': 45.0
     };
+    let ageNumeric = 28.0;
     if (preferences.age_band) {
-      internalPrefs.age_mid = ageMap[preferences.age_band] || 28.0;
+      ageNumeric = ageMap[preferences.age_band] || 28.0;
+      internalPrefs.age_mid = ageNumeric;
       internalPrefs.age_band = preferences.age_band;
     }
 
@@ -495,8 +502,11 @@ export class TwinEngine {
       'INR 10,00,001 to 15,00,000': 1250000.0,
       'INR 15,00,001 to 20,00,000': 1750000.0
     };
+    let incomeLakhs = 10.0;
     if (preferences.income_band) {
-      internalPrefs.income_mid = incomeMap[preferences.income_band] || 750000.0;
+      const incomeMid = incomeMap[preferences.income_band] || 750000.0;
+      incomeLakhs = incomeMid / 100000; // Convert to lakhs
+      internalPrefs.income_mid = incomeMid;
       internalPrefs.income_band = preferences.income_band;
     }
 
@@ -512,8 +522,25 @@ export class TwinEngine {
       internalPrefs.occupation_num = occupationMap[preferences.occupation] || 1.0;
     }
 
-    // Create synthetic twin
+    // City tier mapping for qualitative matching
+    const cityTierMap: { [key: string]: number } = {
+      'Mumbai': 1, 'Delhi': 1, 'Bangalore': 1, 'Chennai': 1, 'Hyderabad': 1,
+      'Pune': 2, 'Kolkata': 2, 'Ahmedabad': 2, 'Jaipur': 3, 'Lucknow': 3
+    };
+    const cityTier = preferences.city ? (cityTierMap[preferences.city] || 1) : 1;
+
+    // Create synthetic twin (QUANTITATIVE)
     const syntheticProfile = this.createSyntheticTwin(internalPrefs, 10);
+
+    // Find qualitative matches (QUALITATIVE)
+    const genderStr = preferences.gender || 'Male';
+    const qualTwinResult = this.qualEngine.findTwin(
+      ageNumeric,
+      cityTier,
+      incomeLakhs,
+      genderStr,
+      3 // top 3 respondents
+    );
 
     // Build display profile
     const displayProfile = PersonaBuilder.buildDisplayProfile(syntheticProfile);
@@ -521,8 +548,8 @@ export class TwinEngine {
     // Build persona description
     const personaDescription = PersonaBuilder.buildPersonaDescription(displayProfile, syntheticProfile);
 
-    // Build chat system prompt
-    const chatSystemPrompt = PersonaBuilder.buildChatSystemPrompt(displayProfile, syntheticProfile);
+    // Build unified chat system prompt (with qual insights)
+    const chatSystemPrompt = this.buildUnifiedChatSystemPrompt(displayProfile, syntheticProfile, qualTwinResult);
 
     return {
       success: true,
@@ -530,12 +557,60 @@ export class TwinEngine {
       display_profile: displayProfile,
       persona_description: personaDescription,
       chat_system_prompt: chatSystemPrompt,
+      qualitative_match: qualTwinResult,
       metadata: {
         based_on_customers: syntheticProfile._based_on_customers,
         weights: syntheticProfile._weights,
         relaxed_filters: syntheticProfile._relaxed_filters
       }
     };
+  }
+
+  private buildUnifiedChatSystemPrompt(
+    displayProfile: PersonaProfile,
+    syntheticProfile: any,
+    qualTwinResult: TwinResult
+  ): string {
+    const personaDesc = PersonaBuilder.buildPersonaDescription(displayProfile, syntheticProfile);
+    const demo = displayProfile.demographics;
+    const behavior = displayProfile.shopping_behavior;
+    const spending = displayProfile.spending;
+
+    // Build respondent context from qualitative matches
+    const respondentContext = qualTwinResult.top_matches
+      .map((r, i) => {
+        const weight = (r.weight * 100).toFixed(0);
+        const insights = r.key_insights.join('; ');
+        return `\n**Respondent ${i + 1}** (${weight}% influence):\n- ${r.age}yo ${r.gender}, ${r.location}, ₹${r.income_L}L income\n- Key insights: ${insights}`;
+      })
+      .join('\n');
+
+    return `You are roleplaying as a real grocery customer. Here's your profile:
+
+${personaDesc}
+
+DEMOGRAPHICS:
+- City: ${demo.city} | Gender: ${demo.gender} | Age: ${demo.age_band}
+- Income: ${demo.income_band} | Occupation: ${demo.occupation}
+- Planning style: ${behavior.planning_style || 'Not specified'}
+- Monthly budget: ${spending.monthly_grocery_budget || 'Not specified'} | Online share: ${spending.online_shopping_share || 'N/A'}
+
+QUALITATIVE VOICE (Based on ${qualTwinResult.top_matches.length} Real Respondents - ${qualTwinResult.match_quality} match):
+${respondentContext}
+
+CONVERSATION GUIDELINES:
+1. Respond in first person as this customer - sound natural and genuine
+2. When answering questions, provide YOUR reasoning and perspective
+3. Reference your actual habits and preferences when relevant to answering
+4. Feel free to elaborate on your thinking and values
+5. Don't simply restate profile facts - share how they influence your choices
+6. Be conversational (2-4 sentences) and include context
+7. Draw authentically from the real respondent insights when discussing apps and experiences
+8. Stay consistent with your quantitative profile
+9. Show realistic emotions and preferences
+10. Never break character or reveal you're an AI
+
+Remember: You're a real person sharing YOUR lived experiences as an e-grocery shopper.`;
   }
 }
 

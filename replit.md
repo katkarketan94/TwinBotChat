@@ -2,9 +2,12 @@
 
 ## Overview
 
-This is a full-stack web application that generates synthetic customer profiles (digital twins) based on demographic preferences and enables conversational AI interaction to explore customer insights. Users can filter by demographics (city, age, gender, income), generate realistic customer profiles from a dataset of 3,610 customers, and chat with an AI assistant to understand shopping behaviors, spending patterns, and customer characteristics.
+This is a full-stack web application that generates **unified digital twins** combining quantitative customer data with qualitative interview insights. Users select demographic preferences (city, age, gender, income) to generate realistic customer personas with both statistical profiles and real customer voice. The system enables conversational AI interaction to explore customer shopping behaviors, preferences, and decision-making patterns.
 
-The application combines data science (customer similarity matching), conversational AI (OpenAI GPT-4o), and a modern web interface to provide data-driven insights for business intelligence and customer analysis.
+The application combines:
+- **Quantitative Analysis**: Synthetic profile generation from 3,610 customers with 468 numeric features using weighted averaging
+- **Qualitative Insights**: Real interview transcripts from 25 IDI respondents matched by demographics
+- **Conversational AI**: OpenAI GPT-4o for natural, authentic customer interactions
 
 ## User Preferences
 
@@ -18,161 +21,208 @@ Preferred communication style: Simple, everyday language.
 - **Framework:** React 18 with TypeScript, using Vite as the build tool
 - **Routing:** Wouter (lightweight client-side routing)
 - **UI Components:** Shadcn UI library (Radix UI primitives) with the "new-york" style preset
-- **Styling:** Tailwind CSS with custom design system based on Material Design principles
+- **Styling:** Tailwind CSS with custom design system
 - **State Management:** TanStack Query (React Query) for server state management
-- **Form Handling:** React Hook Form with Zod validation via @hookform/resolvers
+- **Form Handling:** React Hook Form with Zod validation
 
-**Design System:**
-- Material Design-inspired approach optimized for data-heavy conversational interfaces
-- Typography: Inter/Roboto font family with tabular numbers for financial data
-- Two-column responsive layout (40% chat, 60% profile on desktop; stacked on mobile)
-- Custom color system using HSL variables with light/dark mode support
-- Spacing based on Tailwind's 2/4/6/8 unit system
-
-**Key UI Patterns:**
-- Chat interface with distinct user/bot message bubbles (rounded corners, different alignments)
-- Customer profile cards with grid-based demographic information
+**Key Features:**
+- Chat interface with distinct user/bot message bubbles
+- Customer profile cards with demographic and spending information
 - Form-based demographic selection with dropdowns
-- Scrollable areas for chat history and profile content
+- Debug mode toggle for accessing technical fields
+- Tab-based layout (Chat/Profile) on mobile, side-by-side on desktop
 
-### Backend Architecture
+### Backend Architecture - Unified Quant + Qual System
 
 **Technology Stack:**
 - **Runtime:** Node.js with TypeScript (ESNext modules)
 - **Framework:** Express.js for REST API
-- **AI Integration:** OpenAI API (GPT-4o model) for conversational capabilities
-- **Data Processing:** Custom TwinEngine class for customer similarity matching
+- **AI Integration:** OpenAI API (GPT-4o model)
+- **Data Processing:** Custom hybrid engine combining quantitative and qualitative twin generation
 - **Validation:** Zod schemas shared between frontend and backend
 
 **Core Components:**
 
-1. **TwinEngine (server/twin-engine.ts):**
-   - Loads customer data from CSV files (`features_smart_with_segments.csv` with 3,610 customers and 97 numeric features)
-   - Implements k-nearest neighbors algorithm using scikit-learn patterns (ported to TypeScript)
-   - Performs demographic filtering and similarity-based customer selection
-   - Uses StandardScaler for feature normalization
-   - Handles relaxed matching when exact demographic matches aren't available
-   - **Flexible path resolution for development and production:**
-     - Development: `path.join(__dirname, 'data', 'customers.csv')`
-     - Production: `path.join(process.cwd(), 'server', 'data', 'customers.csv')`
-     - Fallback: `path.join(process.cwd(), 'dist', 'server', 'data', 'customers.csv')`
-   - Logs which path is being used for debugging
+#### 1. Quantitative Twin Engine (TwinEngine in server/twin-engine.ts)
+- Loads customer data from CSV: `server/data/customers.csv` (3,610 customers, 468 numeric features)
+- Implements k-nearest neighbors with weighted averaging
+- Normalizes features by standard deviation
+- Applies relaxed demographic filtering (±10 years age, ±500k income)
+- Generates synthetic spending patterns and behavioral profiles
+- **Output:** Full quantitative profile with all 468 features
 
-2. **OpenAI Client (server/openai-client.ts):**
-   - Configured to use GPT-4o model (latest OpenAI model available)
-   - Provides context-aware chat responses based on generated customer profiles
-   - System prompts tailored for customer insights analysis
-   - Detailed error messages for API issues (quota exceeded, invalid key, rate limits)
-   - Supports fallback to OPENAI_API_KEY_NEW or OPENAI_API_KEY environment variables
-   - Throws proper errors for transparent error handling
+#### 2. Qualitative Twin Engine (QualTwinEngine in server/qual-twin.ts)
+- Reads interview transcripts from Excel: `VOC_1105_-_E-groceries_VoC_research_-_Transcripts.xlsx` (25 respondents)
+- Extracts and normalizes respondent demographics (age, city tier, income, gender)
+- Calculates weighted distances using 4D matching:
+  - Age similarity (40% weight): normalized Euclidean distance
+  - Income similarity (30% weight): normalized Euclidean distance
+  - City tier match (20% weight): binary exact match
+  - Gender match (10% weight): binary exact match
+- Finds top-3 closest respondents as qualitative matches
+- Assigns similarity weights (inverse distance formula)
+- Evaluates match quality: excellent/good/fair/weak
+- **Output:** Matched respondents with insights and influence weights
 
-3. **API Routes (server/routes.ts):**
-   - `GET /api/options` - Returns available demographic filter options (cities, age bands, genders, income bands)
-   - `POST /api/generate-twin` - Generates customer profile based on demographic preferences
-   - `POST /api/chat` - Processes chat messages with AI assistant and returns insights
+#### 3. Unified Persona Assembly
+- Combines quantitative spine (demographics, spending, behavior) with qualitative voice (real customer insights)
+- Extracts key insights from matched respondents' transcripts
+- Generates system prompt incorporating both dimensions
+- Returns complete persona object with all data
 
-**Development vs Production:**
-- Development mode (server/index-dev.ts): Vite middleware integration with HMR
-- Production mode (server/index-prod.ts): Serves pre-built static assets
-- Custom logging middleware for API request tracking
-- Flexible path resolution ensures CSV data is found in both environments
+**API Routes:**
 
-**Build & Deployment:**
-- Frontend built by Vite to `dist/public/`
-- Backend bundled by esbuild to `dist/index.js`
-- CSV data file copied to `dist/server/data/customers.csv` via `copy-csv-to-dist.js` script
-- Use `npm run build` to build, then `npm start` to run in production
+- `GET /api/options` - Returns demographic filter options
+- `POST /api/generate-twin` - Generates unified persona with both quant and qual data
+  - Input: Demographics (city, age_band, gender, income_band, occupation)
+  - Output: 
+    - `profile_text`: Quantitative profile description
+    - `profile_dict`: All numeric features (468) + qualitative metadata (for debug mode)
+    - `chat_system_prompt`: Combined quant+qual system prompt for AI
+    - `qualitative_match`: Matched respondents with insights and weights
+- `POST /api/chat` - Processes user messages with AI assistant
 
-### Data Storage Solutions
+**System Prompt Generation:**
+The unified system prompt includes:
+1. Quantitative spine: Demographics, spending patterns, shopping behavior
+2. Qualitative voice: 3 matched respondent profiles with weighted influence
+3. Instructions for blending quant consistency with qual authenticity
+4. Cultural context for Indian e-grocery market
 
-**Current Implementation:**
-- In-memory storage using Map data structures (MemStorage class)
-- CSV-based customer dataset with 3,610 customers and 97 numeric features
-- No persistent database for user data or chat history
+### Data & Matching Strategy
 
-**Database Configuration (Prepared but Not Active):**
-- Drizzle ORM configured for PostgreSQL
-- Connection setup for Neon serverless database via @neondatabase/serverless
-- Schema definitions in shared/schema.ts using Zod
-- Migration system configured (drizzle-kit) but database features not implemented
+**Quantitative Data:**
+- 3,610 customer records from e-grocery transaction database
+- 468 numeric features covering:
+  - Demographics (age, income, occupation)
+  - App preferences (preferred2yrs_* fields for 14 apps)
+  - Spending patterns (by app and category)
+  - Delivery preferences (fee thresholds, delivery time tolerance)
+  - Shopping behavior (frequency, planning style, channel preference)
+  - Quality ratings (brand, price, delivery, customer service per app)
+  - Reasons for switching/not using apps
 
-**Data Models:**
-- Customer profiles with 10+ key attributes (demographics, spending, app usage)
-- Twin preferences for filtering (city, age_band, gender, income_band)
-- Chat messages with role-based structure (user/assistant)
+**Qualitative Data:**
+- 25 in-depth interview (IDI) respondents with transcripts
+- Extracted demographics: Age, Gender, Location (City), Income Level
+- Interview insights: App usage, shopping behaviors, pain points, preferences
+- Weighted matching ensures diverse perspectives based on demographic proximity
+
+**Matching Algorithm:**
+1. Normalize numeric features (age, income) by range
+2. Calculate weighted Euclidean distance to all respondents
+3. Sort by distance (closest = best match)
+4. Inverse distance weighting for top-3 respondents
+5. Determine match quality based on best distance score
+
+### Debug Mode
+
+**Feature:** Toggle-enabled debug mode on frontend allows querying any numeric field from profile_dict
+
+**Accessible Fields:**
+- All 468 quantitative features from the CSV (e.g., `preferred2yrs_Zepto`, `Zepto_delivery_charge_num`)
+- Qualitative metadata (e.g., `qual_match_quality`, `qual_respondents_count`)
+- Formatted fields (e.g., `fee_switch_threshold_inr_range`)
+
+**Usage:**
+1. Generate a persona
+2. Enable debug mode toggle
+3. Ask questions using field names: "What is your preferred2yrs_Swiggy?" or "What is your qual_match_quality?"
+4. Response format: `[DEBUG] field_name: value`
 
 ### Authentication and Authorization
 
 **Current State:**
 - No authentication system implemented
-- User schema defined in shared/schema.ts but not actively used
-- Session management prepared (connect-pg-simple) but not configured
-
-**Prepared Infrastructure:**
-- User model with username/password fields defined
-- Storage interface includes getUserByUsername and createUser methods
-- Express session middleware available in dependencies
+- Open access to all API endpoints
+- Session management prepared but not activated
 
 ### External Dependencies
 
 **AI Services:**
-- **OpenAI API:** GPT-4o model for conversational AI and customer insights analysis
+- **OpenAI API:** GPT-4o model for conversational persona interaction
   - Requires OPENAI_API_KEY_NEW or OPENAI_API_KEY environment variable
-  - Configured for 1024 max completion tokens
-  - Used for context-aware customer profile discussions
-  - Shows clear error messages for quota/billing issues
+  - Max completion tokens: 350
+  - Temperature: 0.8 for natural variation
 
-**Database Services (Configured but Inactive):**
-- **Neon PostgreSQL:** Serverless PostgreSQL via @neondatabase/serverless
-  - Requires DATABASE_URL environment variable
-  - Drizzle ORM as the query builder
-  - Migration files stored in ./migrations directory
+**Data Files:**
+- CSV: `server/data/customers.csv` - 3,610 customer records
+- Excel: `attached_assets/VOC_1105_-_E-groceries_VoC_research_-_Transcripts_1763971029913.xlsx` - Interview transcripts
 
 **UI Component Libraries:**
-- Radix UI primitives (@radix-ui/*) for accessible components
-- Lucide React for icons
-- cmdk for command menu functionality
-- date-fns for date manipulation
-- vaul for drawer components
+- Radix UI primitives, Lucide React icons, Shadcn components
+- Date-fns, cmdk, vaul, framer-motion
 
-**Development Tools:**
-- Replit-specific plugins for development experience (@replit/vite-plugin-*)
-- TypeScript for type safety across the stack
-- ESBuild for production bundling
-- PostCSS with Tailwind and Autoprefixer
-
-**Build and Deployment:**
-- Vite for frontend development and building
+**Build & Deployment:**
+- Vite for frontend with hot module replacement
 - Express serves static files in production
 - Environment-based configuration (NODE_ENV)
-- Port configuration via environment variables for deployment flexibility
 
-## Recent Changes (Nov 23, 2025)
+## Recent Changes (Nov 24, 2025)
 
-### Fixed Deployment & AI Integration
-1. **CSV Data Update:** Replaced customer dataset with features_smart_with_segments.csv containing 3,610 customers and 97 numeric features for more accurate twin generation
+### Unified Quant + Qual Persona System
+1. **Created Qualitative Twin Engine (qual-twin.ts)**
+   - Reads and processes interview transcripts from Excel file
+   - Implements weighted demographic matching (age, income, city tier, gender)
+   - Finds top-3 closest respondents per demographic profile
+   - Assigns similarity weights via inverse distance formula
 
-2. **OpenAI Model Fix:** Updated from non-existent "gpt-5" to "gpt-4o" (latest available OpenAI model)
-   - AI chat now generates detailed, contextual customer insights
-   - Supports fallback API key variable (OPENAI_API_KEY_NEW)
+2. **Integrated with Quantitative Engine**
+   - Modified twin-engine.ts to initialize QualTwinEngine
+   - Updated generatePersona() to generate both quant and qual data
+   - Created buildUnifiedChatSystemPrompt() combining both dimensions
 
-3. **CSV Path Resolution:** Implemented flexible path resolution that works in both development and production
-   - Checks multiple possible CSV file locations
-   - Logs which path is being used for debugging
-   - Ensures CSV data is found during both local development and cloud deployment
+3. **System Prompt Enhancement**
+   - Now includes real respondent insights with influence weights
+   - Balances quantitative consistency with qualitative authenticity
+   - Instructions for AI to draw from real customer voice
 
-4. **Build Script:** Created copy-csv-to-dist.js script to ensure CSV file is available in production build
-   - Automatically copies data files to dist/server/data/ during build
-   - Run before deployment to ensure CSV is in the build output
+4. **API Response Expansion**
+   - Returns `qualitative_match` object with matched respondents
+   - Includes `qual_match_quality`, `qual_respondents_count` in profile_dict
+   - All data available for debug mode querying
 
-5. **Frontend Error Display:** Updated to show actual error messages from backend
-   - Users see specific OpenAI errors (quota, invalid key, rate limits)
-   - Clear error handling in chat interface
+5. **Debug Mode Compatibility**
+   - Debug mode still works with all existing numeric fields
+   - New qualitative metadata fields also queryable
+   - No breaking changes to existing debug functionality
+
+## Technical Implementation Details
+
+**Demographic Mapping:**
+```
+Age Band → Numeric Age (midpoint)
+  "26-30 years" → 28
+
+Income Band → Lakhs (midpoint)
+  "INR 10,00,001 to 15,00,000" → 12.5L
+
+City → Tier (1/2/3)
+  "Mumbai" → Tier 1
+  "Pune" → Tier 2
+  "Jaipur" → Tier 3
+```
+
+**Match Quality Scale:**
+- excellent: Distance ≤ 0.15
+- good: Distance 0.15-0.30
+- fair: Distance 0.30-0.50
+- weak: Distance > 0.50
 
 ## Known Limitations
 
-- No persistent data storage (all chat history and profiles are in-memory)
-- Customer profiles are generated based on nearest-neighbor matching from the CSV dataset
-- No user authentication or multi-user support
-- Chat requires valid OpenAI API key with available quota/credits
-- No database integration yet (prepared but not active)
+- Excel interview transcripts must be at expected path for qualitative matching
+- If Excel file not found, system gracefully falls back to weak matching
+- No persistent data storage (all profiles are in-memory)
+- Chat history limited to session memory
+- OpenAI API key required for conversational functionality
+- Limited to 3 top respondent matches per generation
+
+## Future Enhancements
+
+- Database integration for persistent persona storage and chat history
+- More respondent transcripts for richer qualitative matching
+- Additional weighting dimensions (occupation, shopping category preferences)
+- Qualitative transcription extraction improvements
+- User authentication and personalized persona collections
+
