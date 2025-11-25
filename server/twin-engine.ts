@@ -444,6 +444,19 @@ export class TwinEngine {
       syntheticProfile[col] = sum;
     }
 
+    // Validate and fix spending data consistency
+    const totalSpend = syntheticProfile.total_grocery_spend_num || 0;
+    let onlineSpend = syntheticProfile.online_grocery_spend_num || 0;
+    
+    // Ensure online spend doesn't exceed total spend
+    if (onlineSpend > totalSpend) {
+      onlineSpend = totalSpend;
+    }
+    
+    // Ensure both values are non-negative
+    syntheticProfile.total_grocery_spend_num = Math.max(0, totalSpend);
+    syntheticProfile.online_grocery_spend_num = Math.max(0, Math.min(onlineSpend, totalSpend));
+
     // Copy categorical features from preferences or first similar customer
     for (const key in preferences) {
       if (preferences[key]) {
